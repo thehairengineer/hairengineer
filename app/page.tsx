@@ -81,13 +81,12 @@ export default function Home() {
         {/* Grouped Text + Logo positioned at bottom */}
         <div className="absolute bottom-[10px] w-full flex flex-col items-center justify-center text-center px-7 z-10">
           <motion.p 
-            className="text-black-400 italic uppercase tracking-wide text-sm mb-2"
-            style={{ fontFamily: "'Bebas Neue', sans-serif" }}
+            className="tagline text-sm mb-2 text-white/90"
             initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0, scale: 1.4 }}
+            animate={{ opacity: 1, y: 0, scale: 1.1 }}
             transition={{ delay: 0.2, duration: 0.5 }}
           >
-            Hello, Gorgeous Girlie! Thanks for booking with
+            Engineering Beauty & Confidence
           </motion.p>
           <motion.div
             className="w-40 sm:w-48 relative"
@@ -96,7 +95,7 @@ export default function Home() {
             transition={{ delay: 0.4, duration: 0.5 }}
           >
             <Image
-              src="/images/logo.png"
+              src="/images/logo_copy.png"
               alt="Hair Engineer Logo"
               width={340}
               height={220}
@@ -169,12 +168,74 @@ export default function Home() {
           initial="hidden"
           animate="visible"
         >
-          {/* Additional explanation text */}
-          <motion.p 
-            className="text-[11px] sm:text-xs md:text-sm text-gray-400 mb-6 leading-relaxed text-center"
+          {/* About, Services, Education as stacked cards */}
+          <motion.div 
+            className="flex flex-col gap-6 mb-10 font-lato max-w-4xl mx-auto"
             variants={itemVariants}
           >
-            To ensure you receive the best experience, please be sure to read the booking policies below!
+            {/* About Card */}
+            <motion.div 
+              className="bg-black/80 backdrop-blur-sm rounded-lg shadow-lg p-6 border border-pink-500/20 hover:border-pink-500/40 transition-all duration-300"
+              whileHover={{ scale: 1.02, boxShadow: "0 8px 20px rgba(0, 0, 0, 0.4)" }}
+              transition={{ duration: 0.2 }}
+            >
+              <h3 className="font-montserrat font-bold text-base uppercase mb-3 tracking-wider text-pink-300">About</h3>
+              <div className="h-px bg-white/10 mb-4" />
+              <p className="text-sm text-gray-300 leading-relaxed">
+                At The Hair Engineer, we merge artistry with problem-solving to give you hair solutions that last. From wigs that fit perfectly, to braids that stay neat for weeks, to installs that look natural — we engineer confidence through every strand.
+              </p>
+              <div className="flex items-center gap-4 mt-4 text-pink-300 text-xs font-montserrat">
+                <span className="flex items-center gap-1"><span className="text-pink-400">🔧</span> Precision.</span>
+                <span className="flex items-center gap-1"><span className="text-pink-400">✨</span> Creativity.</span>
+                <span className="flex items-center gap-1"><span className="text-pink-400">💕</span> Confidence.</span>
+              </div>
+            </motion.div>
+
+            {/* Services Card */}
+            <motion.div 
+              className="bg-black/80 backdrop-blur-sm rounded-lg shadow-lg p-6 border border-pink-500/20 hover:border-pink-500/40 transition-all duration-300"
+              whileHover={{ scale: 1.02, boxShadow: "0 8px 20px rgba(0, 0, 0, 0.4)" }}
+              transition={{ duration: 0.2 }}
+            >
+              <h3 className="font-montserrat font-bold text-base uppercase mb-3 tracking-wider text-pink-300">Services</h3>
+              <div className="h-px bg-white/10 mb-4" />
+              <ul className="text-sm text-gray-300 leading-relaxed list-disc pl-5 space-y-2">
+                <li>Braids, Locs & Twists – Knotless, box braids, passion twists, butterfly locs, faux locs, soft locs, distressed locs, natural twists, stitch braids, & more.</li>
+                <li>Wig Making – Custom units engineered for perfect fit & longevity.</li>
+                <li>Wig Installations – Closure, frontal & Lagos hairline installs with natural finishes.</li>
+                <li>Ponytails – Sleek, braided & natural ponytail styles.</li>
+                <li>Revamps & Treatments – Deep wash, protein therapy & full wig restoration.</li>
+                <li>Customization & Styling – Bleaching, plucking, tinting, curls, crimps, trims & silk finishes.</li>
+                <li>Bridal Hairstyling – Elegant, bespoke bridal looks for your big day.</li>
+                <li>Lagos Hairline – Sleek, trendy & precision-engineered hairlines.</li>
+                <li>Destination Hairstyling – Get styled wherever you are, travel-inclusive packages.</li>
+                <li>Beginner & Master Classes – Learn braids, wig-making & installs directly from The Hair Engineer.</li>
+                <li>Luxury Hair Collection – Curated premium hair extensions for a flawless finish.</li>
+              </ul>
+            </motion.div>
+
+            {/* Education Card */}
+            <motion.div 
+              className="bg-black/80 backdrop-blur-sm rounded-lg shadow-lg p-6 border border-pink-500/20 hover:border-pink-500/40 transition-all duration-300"
+              whileHover={{ scale: 1.02, boxShadow: "0 8px 20px rgba(0, 0, 0, 0.4)" }}
+              transition={{ duration: 0.2 }}
+            >
+              <h3 className="font-montserrat font-bold text-base uppercase mb-3 tracking-wider text-pink-300">Education</h3>
+              <div className="h-px bg-white/10 mb-4" />
+              <p className="text-sm text-gray-300 mb-2">🎓 We don’t just style, we teach.</p>
+              <ul className="text-sm text-gray-300 leading-relaxed list-disc pl-5 space-y-2">
+                <li>Beginner Classes – Learn braiding basics, wig-making foundation, and simple installs. Perfect for starters.</li>
+                <li>Masterclasses – Advanced wig construction, precision lace installs, Lagos hairline techniques, business growth in hairstyling.</li>
+              </ul>
+              <p className="text-xs text-gray-400 mt-2">💡 Both online & in-person options.</p>
+            </motion.div>
+          </motion.div>
+          {/* Booking CTA lead-in */}
+          <motion.p 
+            className="text-sm text-gray-300 mb-4 leading-relaxed text-center font-lato"
+            variants={itemVariants}
+          >
+            Ready to experience beauty engineered with precision?
           </motion.p>
           
           {/* Contact information with subtle styling */}
@@ -194,18 +255,21 @@ export default function Home() {
           
           {/* NEW: Booking policies with updated card layout */}
           <motion.div 
-            className="mb-10"
+            className="mb-10 font-lato"
             variants={itemVariants}
           >
-            <h2 className="text-center text-xl mb-6 font-semibold text-pink-400 serif-font">Booking Policies</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" style={{ fontFamily: "'Bebas Neue', sans-serif" }}>
+            <h2 className="text-center text-xl mb-2 font-montserrat font-bold text-pink-400">Booking Policies</h2>
+            <p className="text-center text-sm text-gray-400 mb-4 max-w-3xl mx-auto">
+              To give every client the best possible experience, please take note of our service policies:
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {/* PAYMENT */}
               <motion.div 
                 className="bg-black/80 backdrop-blur-sm rounded-lg shadow-lg p-4 border border-pink-500/20 hover:border-pink-500/40 transition-all duration-300"
                 whileHover={{ scale: 1.02, boxShadow: "0 8px 20px rgba(0, 0, 0, 0.4)" }}
                 transition={{ duration: 0.2 }}
               >
-                <h3 className="serif-font font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">PAYMENT</h3>
+                <h3 className="font-montserrat font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">PAYMENT</h3>
                 <p className="text-sm text-gray-300 leading-relaxed">
                   A non-refundable deposit is required to book your slot. Remaining balance must be paid in cash or MoMo at the time of service.
                 </p>
@@ -217,7 +281,7 @@ export default function Home() {
                 whileHover={{ scale: 1.02, boxShadow: "0 8px 20px rgba(0, 0, 0, 0.4)" }}
                 transition={{ duration: 0.2 }}
               >
-                <h3 className="serif-font font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">LATENESS</h3>
+                <h3 className="font-montserrat font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">LATENESS</h3>
                 <p className="text-sm text-gray-300 leading-relaxed">
                   Please arrive on time. A 30-minute grace period is allowed. After 45 minutes, your appointment may be cancelled or rescheduled depending on availability.
                 </p>
@@ -229,7 +293,7 @@ export default function Home() {
                 whileHover={{ scale: 1.02, boxShadow: "0 8px 20px rgba(0, 0, 0, 0.4)" }}
                 transition={{ duration: 0.2 }}
               >
-                <h3 className="serif-font font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">RESCHEDULES</h3>
+                <h3 className="font-montserrat font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">RESCHEDULES</h3>
                 <p className="text-sm text-gray-300 leading-relaxed">
                   You may reschedule once, at least 24 hours in advance. Rescheduling within 24 hours may require a new deposit.
                 </p>
@@ -241,7 +305,7 @@ export default function Home() {
                 whileHover={{ scale: 1.02, boxShadow: "0 8px 20px rgba(0, 0, 0, 0.4)" }}
                 transition={{ duration: 0.2 }}
               >
-                <h3 className="serif-font font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">PREP</h3>
+                <h3 className="font-montserrat font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">PREP</h3>
                 <p className="text-sm text-gray-300 leading-relaxed">
                   Hair must be clean, detangled, well blow-dried and free of product build-up.
                 </p>
@@ -253,7 +317,7 @@ export default function Home() {
                 whileHover={{ scale: 1.02, boxShadow: "0 8px 20px rgba(0, 0, 0, 0.4)" }}
                 transition={{ duration: 0.2 }}
               >
-                <h3 className="serif-font font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">NO REFUNDS</h3>
+                <h3 className="font-montserrat font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">NO REFUNDS</h3>
                 <p className="text-sm text-gray-300 leading-relaxed">
                   All deposits and payments are final. If unsatisfied, kindly raise concerns during the appointment so we can make adjustments.
                 </p>
@@ -265,7 +329,7 @@ export default function Home() {
                 whileHover={{ scale: 1.02, boxShadow: "0 8px 20px rgba(0, 0, 0, 0.4)" }}
                 transition={{ duration: 0.2 }}
               >
-                <h3 className="serif-font font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">CANCELLATIONS</h3>
+                <h3 className="font-montserrat font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">CANCELLATIONS</h3>
                 <p className="text-sm text-gray-300 leading-relaxed">
                   Cancellations must be made 24 hours in advance. Last-minute cancellations result in loss of deposit.
                 </p>
@@ -277,7 +341,7 @@ export default function Home() {
                 whileHover={{ scale: 1.02, boxShadow: "0 8px 20px rgba(0, 0, 0, 0.4)" }}
                 transition={{ duration: 0.2 }}
               >
-                <h3 className="serif-font font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">REVAMPS</h3>
+                <h3 className="font-montserrat font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">REVAMPS</h3>
                 <p className="text-sm text-gray-300 leading-relaxed">
                   Processing takes 3–5 working days. Drop-offs after 3PM count as next-day processing.
                 </p>
@@ -289,7 +353,7 @@ export default function Home() {
                 whileHover={{ scale: 1.02, boxShadow: "0 8px 20px rgba(0, 0, 0, 0.4)" }}
                 transition={{ duration: 0.2 }}
               >
-                <h3 className="serif-font font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">INSTALLATIONS</h3>
+                <h3 className="font-montserrat font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">INSTALLATIONS</h3>
                 <p className="text-sm text-gray-300 leading-relaxed">
                   Please drop off your unit 1–2 days before your appointment to allow for prep.
                 </p>
@@ -301,7 +365,7 @@ export default function Home() {
                 whileHover={{ scale: 1.02, boxShadow: "0 8px 20px rgba(0, 0, 0, 0.4)" }}
                 transition={{ duration: 0.2 }}
               >
-                <h3 className="serif-font font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">PONYTAILS</h3>
+                <h3 className="font-montserrat font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">PONYTAILS</h3>
                 <ul className="text-sm text-gray-300 leading-relaxed list-disc pl-5">
                   <li>For ponytail styles, hair must be freshly washed, detangled, and product-free.</li>
                   <li>Minimum hair length required is 6 inches—shorter lengths should book a consultation.</li>
@@ -315,7 +379,7 @@ export default function Home() {
                 whileHover={{ scale: 1.02, boxShadow: "0 8px 20px rgba(0, 0, 0, 0.4)" }}
                 transition={{ duration: 0.2 }}
               >
-                <h3 className="serif-font font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">WIG MAKING</h3>
+                <h3 className="font-montserrat font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">WIG MAKING</h3>
                 <p className="text-sm text-gray-300 leading-relaxed">
                   Custom units take 5–7 working days to complete.
                 </p>
@@ -327,7 +391,7 @@ export default function Home() {
                 whileHover={{ scale: 1.02, boxShadow: "0 8px 20px rgba(0, 0, 0, 0.4)" }}
                 transition={{ duration: 0.2 }}
               >
-                <h3 className="serif-font font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">ADDITIONAL SERVICES</h3>
+                <h3 className="font-montserrat font-bold text-sm uppercase mb-2 tracking-wider text-pink-300">ADDITIONAL SERVICES</h3>
                 <ul className="text-sm text-gray-300 leading-relaxed list-disc pl-5">
                   <li>Plucking & Knot Bleaching: Extra</li>
                   <li>All add-ons must be selected at booking.</li>
@@ -336,6 +400,24 @@ export default function Home() {
             </div>
           </motion.div>
           
+          {/* Testimonials */}
+          <motion.div 
+            className="mb-10 font-lato"
+            variants={itemVariants}
+          >
+            <h2 className="text-center text-2xl mb-4 font-montserrat font-bold text-white">Testimonials</h2>
+            <div className="space-y-4 max-w-3xl mx-auto">
+              <div className="bg-black/60 border border-gray-800 rounded-md p-4">
+                <p className="text-yellow-400 mb-1">⭐️⭐️⭐️⭐️⭐️</p>
+                <p className="text-sm text-gray-300">“My braids lasted 6 weeks and still looked neat. The best grip I’ve ever had.” – Abena M.</p>
+              </div>
+              <div className="bg-black/60 border border-gray-800 rounded-md p-4">
+                <p className="text-yellow-400 mb-1">⭐️⭐️⭐️⭐️⭐️</p>
+                <p className="text-sm text-gray-300">“The Lagos hairline install made my wig look like my real hair. Confidence 100%.” – Serwaa O.</p>
+              </div>
+            </div>
+          </motion.div>
+
           {/* Conditional Scroll indicator that appears after clicking Book button */}
           {acceptedTerms && (
             <motion.div 
@@ -363,6 +445,13 @@ export default function Home() {
             </motion.div>
           )}
           
+          {/* Closing CTA + Book button */}
+          <motion.p 
+            className="text-center text-sm text-gray-300 mb-3 font-lato"
+            variants={itemVariants}
+          >
+            Book your appointment today and experience beauty that’s engineered to last.
+          </motion.p>
           {/* Book button - enhanced with subtle gradient border */}
           <motion.button 
             onClick={() => setAcceptedTerms(true)}

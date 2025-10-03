@@ -529,7 +529,7 @@ export default function AppointmentForm() {
           } else if (verifyData.data && verifyData.data.status === 'pending') {
             // Payment still pending, continue waiting
             console.log('Payment still pending, checking again soon...');
-            setError('Payment is being processed. Please wait...');
+            // Don't show error for pending payments, just log it
           } else if (verifyData.error === 'Appointment not found') {
             console.error('Appointment not found with reference:', data.data.reference);
             // This is unexpected, handle as an error
@@ -537,9 +537,16 @@ export default function AppointmentForm() {
             setIsProcessingPayment(false);
             setError(`Payment verification issue: System couldn't find your booking. Please contact support with reference: ${data.data.reference}`);
           } else {
-            // Payment failed or there was some other issue
-            console.error('Payment verification failed:', verifyData);
-            setError(`Payment status: ${verifyData.message || 'Verification in progress...'}`);
+            // Only show error if payment actually failed (not pending)
+            if (verifyData.data && verifyData.data.status === 'failed') {
+              console.error('Payment failed:', verifyData);
+              clearInterval(checkInterval);
+              setIsProcessingPayment(false);
+              setError('Payment was not successful. Please try again or contact support.');
+            } else {
+              // Still processing, don't show error
+              console.log('Payment verification in progress:', verifyData);
+            }
           }
         })
         .catch(error => {
@@ -1089,10 +1096,22 @@ export default function AppointmentForm() {
               placeholderText="Select an available date"
               className="w-full py-2.5 px-4 bg-black border border-gray-800 rounded-md text-white appearance-none focus:outline-none focus:border-pink-500 focus:ring-1 focus:ring-pink-500/50 transition-colors"
               dayClassName={(date: Date) => {
-                return isDateAvailable(date) ? "text-pink-200 font-bold" : null;
+                return isDateAvailable(date)
+                  ? "!text-white !bg-pink-600/30 !rounded-md !font-bold ring-1 ring-pink-500/60"
+                  : "!text-gray-600 !opacity-50"
               }}
+              highlightDates={[...availableDates]}
+              showMonthDropdown
+              showYearDropdown
+              dropdownMode="select"
+              shouldCloseOnSelect
+              disabledKeyboardNavigation
+              onChangeRaw={(e) => e.preventDefault()}
+              onKeyDown={(e) => e.preventDefault()}
+              calendarClassName="react-datepicker"
               renderDayContents={renderDayContents}
             />
+            <p className="mt-2 text-xs text-gray-400">Highlighted dates are available.</p>
           </div>
           
           {/* Submit button - show different text based on payment requirement */}

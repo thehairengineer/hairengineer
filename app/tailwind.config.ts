@@ -10,6 +10,8 @@ const config: Config = {
     extend: {
       fontFamily: {
         montserrat: ['var(--font-montserrat)'],
+        lato: ['var(--font-lato)'],
+        playfair: ['var(--font-playfair)'],
         sans: ['Bebas Neue', 'sans-serif'],
       },
       // other extensions

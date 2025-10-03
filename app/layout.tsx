@@ -1,7 +1,7 @@
 'use client'
 
 import './globals.css'
-import { Montserrat } from 'next/font/google'
+import { Montserrat, Lato, Playfair_Display } from 'next/font/google'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Toaster } from 'react-hot-toast'
@@ -11,6 +11,19 @@ const montserrat = Montserrat({
   subsets: ['latin'],
   variable: '--font-montserrat',
   weight: ['100', '200', '300', '400', '500', '600', '700'],
+})
+
+const lato = Lato({
+  subsets: ['latin'],
+  variable: '--font-lato',
+  weight: ['300', '400', '700'],
+})
+
+const playfair = Playfair_Display({
+  subsets: ['latin'],
+  variable: '--font-playfair',
+  style: ['normal', 'italic'],
+  weight: ['400', '500', '600', '700'],
 })
 
 const metadata: Metadata = {
@@ -24,37 +37,13 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   const router = useRouter()
-  const [pressTimer, setPressTimer] = useState<NodeJS.Timeout | null>(null)
-  const [isLongPressed, setIsLongPressed] = useState(false)
-
-  const handleTouchStart = () => {
-    const timer = setTimeout(() => {
-      setIsLongPressed(true)
-      // Go through reset-auth to clear any cookies first
-      router.push('/admin/reset-auth')
-    }, 3000) // 3 second long press for admin
-    setPressTimer(timer)
-  }
-
-  const handleTouchEnd = () => {
-    if (pressTimer) {
-      clearTimeout(pressTimer)
-      setPressTimer(null)
-    }
-    setIsLongPressed(false)
-  }
-
-  // Clean up timer on unmount
-  useEffect(() => {
-    return () => {
-      if (pressTimer) {
-        clearTimeout(pressTimer)
-      }
-    }
-  }, [pressTimer])
+  
+  // Disabled the long press admin access feature as it was triggering randomly
+  // and interfering with normal user interactions (scrolling, reading, etc.)
+  // Admin can access via /admin/login directly
 
   return (
-    <html lang="en" className={`${montserrat.variable}`}>
+    <html lang="en" className={`${montserrat.variable} ${lato.variable} ${playfair.variable}`}>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -63,13 +52,7 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet" />
       </head>
       <body 
-        className="font-montserrat bg-black text-white flex items-center justify-center min-h-screen overflow-x-hidden"
-        style={{ fontFamily: "'Bebas Neue', sans-serif" }}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-        onMouseDown={handleTouchStart}
-        onMouseUp={handleTouchEnd}
-        onMouseLeave={handleTouchEnd}
+        className="font-lato bg-black text-white flex items-center justify-center min-h-screen overflow-x-hidden"
       >
         <Toaster 
           position="top-right"

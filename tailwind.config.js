@@ -19,6 +19,8 @@ module.exports = {
         josefin: ['var(--font-josefin)'],
         bonheur: ['var(--font-bonheur)'],
         montserrat: ['var(--font-montserrat)'],
+        lato: ['var(--font-lato)'],
+        playfair: ['var(--font-playfair)'],
         sans: ['Bebas Neue', 'sans-serif'],
       },
       colors: {

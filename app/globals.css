@@ -6,10 +6,24 @@
 @tailwind utilities;
 
 @layer base {
-  body  {
-    font-family: 'Bebas Neue', sans-serif;
+  html {
+    font-size: 101.4%;
   }
-  
+
+  body  {
+    font-family: var(--font-lato), ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-montserrat), ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    font-weight: 700;
+  }
+
+  .tagline {
+    font-family: var(--font-playfair), ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+    font-style: italic;
+  }
+
   /* Preserve existing font classes */
   .serif-font, h1, h2, h3, h4, h5, h6, .script-font {
     font-family: inherit;
@@ -87,7 +101,6 @@ body {
   @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@100;200;300;400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Noto+Serif+Display:ital,wght@0,100..900;1,100..900&display=swap');
 
   body {
-    font-family: 'Montserrat', sans-serif;
     background-color: black;
     color: white;
   }
@@ -1279,7 +1292,4 @@ body {
   font-size: 1rem;
 }
 
-/* Preserve existing font classes */
-.serif-font, h1, h2, h3, h4, h5, h6, .font-\['Noto_Serif_Display'\], [class*="script-font"] {
-  font-family: inherit; /* This will maintain their existing font settings */
-} 
+/* Removed duplicate preserve rule to avoid CSS parsing issues */

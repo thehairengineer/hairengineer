@@ -7,3 +7,21 @@
 [2025-04-17T18:04:24.480Z] [DEBUG] [AUTH] Getting user from token
 [2025-04-17T18:04:24.481Z] [DEBUG] [AUTH] Retrieving token from cookies
 [2025-04-17T18:04:24.482Z] [DEBUG] [AUTH] Retrieving token from server action
+[2025-05-20T18:48:03.249Z] [DEBUG] [AUTH] Getting user from token
+[2025-05-20T18:48:03.251Z] [DEBUG] [AUTH] Retrieving token from cookies
+[2025-05-20T18:48:03.253Z] [DEBUG] [AUTH] Retrieving token from middleware request
+[2025-05-20T18:48:03.544Z] [DEBUG] [AUTH] Getting user from token
+[2025-05-20T18:48:03.546Z] [DEBUG] [AUTH] Retrieving token from cookies
+[2025-05-20T18:48:03.547Z] [DEBUG] [AUTH] Retrieving token from server action
+[2025-05-20T18:48:03.553Z] [DEBUG] [AUTH] Getting user from token
+[2025-05-20T18:48:03.554Z] [DEBUG] [AUTH] Retrieving token from cookies
+[2025-05-20T18:48:03.555Z] [DEBUG] [AUTH] Retrieving token from server action
+[2025-10-03T12:56:21.994Z] [DEBUG] [AUTH] Getting user from token
+[2025-10-03T12:56:22.004Z] [DEBUG] [AUTH] Retrieving token from cookies
+[2025-10-03T12:56:22.005Z] [DEBUG] [AUTH] Retrieving token from middleware request
+[2025-10-03T12:56:22.205Z] [DEBUG] [AUTH] Getting user from token
+[2025-10-03T12:56:22.208Z] [DEBUG] [AUTH] Retrieving token from cookies
+[2025-10-03T12:56:22.209Z] [DEBUG] [AUTH] Retrieving token from server action
+[2025-10-03T12:56:22.224Z] [DEBUG] [AUTH] Getting user from token
+[2025-10-03T12:56:22.225Z] [DEBUG] [AUTH] Retrieving token from cookies
+[2025-10-03T12:56:22.226Z] [DEBUG] [AUTH] Retrieving token from server action

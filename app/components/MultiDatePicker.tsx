@@ -79,10 +79,8 @@ export default function MultiDatePicker({
   }, [setSelectedDates]);
 
   const dayClassName = useCallback((date: Date) => {
-    // Check if date is in selection
     const isSelected = selectedDates.some(d => isSameDay(d, date));
-    
-    // Check if date is in hover range
+
     let isInRange = false;
     if (rangeStart && hoverDate) {
       const isAfterStart = isAfter(date, rangeStart) || isSameDay(date, rangeStart);
@@ -90,17 +88,17 @@ export default function MultiDatePicker({
       isInRange = isAfterStart && isBeforeHover;
     }
 
-    // Apply appropriate classes
-    let className = "rounded-full p-2 transition-colors duration-200 ";
-    
+    // Base size and alignment for each day cell
+    let className = "w-9 h-9 grid place-content-center rounded-md text-gray-300 transition-colors duration-150 ";
+
     if (isSelected) {
-      className += "bg-blue-600 text-white font-bold";
+      className += "!bg-pink-500 !text-white !font-bold ring-1 ring-pink-400";
     } else if (isInRange) {
-      className += "bg-blue-200 dark:bg-blue-900";
+      className += "bg-pink-500/20 text-pink-200";
     } else {
-      className += "hover:bg-gray-200 dark:hover:bg-gray-700";
+      className += "hover:bg-white/10";
     }
-    
+
     return className;
   }, [selectedDates, rangeStart, hoverDate]);
 
@@ -139,7 +137,7 @@ export default function MultiDatePicker({
       </div>
       
       <div 
-        className="relative"
+        className="relative flex items-center justify-center"
         onMouseLeave={() => setHoverDate(null)}
       >
         <DatePicker
@@ -151,12 +149,14 @@ export default function MultiDatePicker({
           onSelect={(date: Date) => {
             if (date) handleDateChange(date);
           }}
+          onChangeRaw={(e: React.SyntheticEvent) => e.preventDefault()}
+          onKeyDown={(e: React.KeyboardEvent) => e.preventDefault()}
           onDayMouseEnter={(date: Date) => setHoverDate(date)}
           dayClassName={dayClassName}
           minDate={new Date()}
           monthsShown={1}
           disabledKeyboardNavigation
-          calendarClassName="w-full border dark:border-gray-700 rounded-lg p-4 shadow-lg bg-white dark:bg-gray-800"
+          calendarClassName="admin-date-picker w-full max-w-md"
         />
       </div>
       

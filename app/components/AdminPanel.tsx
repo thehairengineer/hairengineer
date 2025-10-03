@@ -894,9 +894,18 @@ export default function AdminPanel() {
                   onChange={(date: Date) => setNewDate(date.toISOString())}
                   dateFormat="MMMM d, yyyy"
                   minDate={new Date()}
-                  className="px-3 py-2 bg-black border border-pink-500/20 rounded-md w-full text-sm"
+                className="px-3 py-2 bg-black border border-pink-500/20 rounded-md w-full text-sm"
                   placeholderText="Select date..."
+                  showMonthDropdown
+                  showYearDropdown
+                  dropdownMode="select"
+                  shouldCloseOnSelect
+                  disabledKeyboardNavigation
+                  onChangeRaw={(e) => e.preventDefault()}
+                  onKeyDown={(e) => e.preventDefault()}
+                  calendarClassName="admin-date-picker"
                 />
+              <p className="mt-2 text-xs text-gray-400">Use the calendar to pick a date. Typing is disabled.</p>
               </div>
               <div className="w-full sm:w-auto">
                 <label className="block text-sm font-medium mb-1 text-gray-300">Max Appointments</label>
@@ -1225,6 +1234,26 @@ export default function AdminPanel() {
 
       {/* Modals */}
       <Suspense fallback={null}>
+        {showMultiDatePicker && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center">
+            <div className="absolute inset-0 bg-black/70" onClick={() => setShowMultiDatePicker(false)} />
+            <div className="relative z-10 w-full max-w-2xl mx-auto bg-black/90 border border-gray-800 rounded-lg p-4 sm:p-6 shadow-xl">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-lg font-semibold text-white">Add Multiple Dates</h3>
+                <button onClick={() => setShowMultiDatePicker(false)} className="text-gray-400 hover:text-white">
+                  <X size={18} />
+                </button>
+              </div>
+              <MultiDatePicker
+                selectedDates={selectedDates}
+                setSelectedDates={setSelectedDates}
+                maxAppointments={maxAppointmentsPerDate}
+                setMaxAppointments={setMaxAppointmentsPerDate}
+                handleSave={handleAddDate}
+              />
+            </div>
+          </div>
+        )}
         {showPaymentModal && (
           <PaymentModal
             appointment={selectedAppointment}

@@ -24,8 +24,8 @@ export default function ResetAuth() {
       setCountdown(prev => {
         if (prev <= 1) {
           clearInterval(timer);
-          // Redirect with clean params
-          window.location.href = '/admin/login?reset=complete';
+          // Redirect to login without reset parameter
+          window.location.href = '/admin/login';
           return 0;
         }
         return prev - 1;
