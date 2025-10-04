@@ -292,8 +292,8 @@ export default function AppointmentForm() {
       <div className="relative flex items-center justify-center">
         <span>{day}</span>
         {isAvailable && (
-          <div className="absolute -top-1.5 right-0 text-yellow-400">
-            <Star size={10} fill="currentColor" />
+          <div className="absolute -top-0.5 -right-0.5 text-pink-300 text-xs">
+            🌸
           </div>
         )}
       </div>
@@ -1095,6 +1095,7 @@ export default function AppointmentForm() {
               filterDate={filterAvailableDates}
               placeholderText="Select an available date"
               className="w-full py-2.5 px-4 bg-black border border-gray-800 rounded-md text-white appearance-none focus:outline-none focus:border-pink-500 focus:ring-1 focus:ring-pink-500/50 transition-colors"
+              autoComplete="off"
               dayClassName={(date: Date) => {
                 return isDateAvailable(date)
                   ? "!text-white !bg-pink-600/30 !rounded-md !font-bold ring-1 ring-pink-500/60"
@@ -1108,6 +1109,7 @@ export default function AppointmentForm() {
               disabledKeyboardNavigation
               onChangeRaw={(e) => e.preventDefault()}
               onKeyDown={(e) => e.preventDefault()}
+              onFocus={(e) => e.target.blur()}
               calendarClassName="react-datepicker"
               renderDayContents={renderDayContents}
             />
