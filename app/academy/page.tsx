@@ -496,8 +496,8 @@ export default function AcademyPage() {
             </div>
 
             <AcademyClassForm onSuccess={() => {
-              setShowForm(false);
-              setSelectedClass(null);
+              // Don't immediately close - let the success modal show first
+              // The modal will handle the closing
             }} />
           </motion.div>
         )}

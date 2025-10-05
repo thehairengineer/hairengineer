@@ -196,6 +196,29 @@ export default function AcademyClassForm({ onSuccess }: AcademyClassFormProps) {
     }
   };
 
+  // Helper functions for date picker styling
+  const isDateAvailable = (date: Date) => {
+    const availableDates = getAvailableDates();
+    return availableDates.some(availableDate => 
+      availableDate.toDateString() === date.toDateString()
+    );
+  };
+
+  const renderDayContents = (day: number, date: Date) => {
+    const isAvailable = isDateAvailable(date);
+    
+    return (
+      <div className="relative flex items-center justify-center">
+        <span>{day}</span>
+        {isAvailable && (
+          <div className="absolute -top-0.5 -right-0.5 text-pink-300 text-xs">
+            🌸
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -272,6 +295,12 @@ export default function AcademyClassForm({ onSuccess }: AcademyClassFormProps) {
       paymentMethodOther: '',
       termsAccepted: false
     });
+    // Close the form after a short delay to allow modal animation
+    setTimeout(() => {
+      if (onSuccess) {
+        onSuccess();
+      }
+    }, 300);
   };
 
   if (loadingSettings) {
@@ -350,12 +379,32 @@ export default function AcademyClassForm({ onSuccess }: AcademyClassFormProps) {
                 onChange={(date) => setFormData(prev => ({ ...prev, dateOfBirth: date }))}
                 maxDate={new Date()}
                 showYearDropdown
+                showMonthDropdown
                 scrollableYearDropdown
                 yearDropdownItemNumber={100}
+                dropdownMode="select"
                 dateFormat="MM/dd/yyyy"
                 required
                 className={formFieldClasses}
                 placeholderText="Select date of birth"
+                shouldCloseOnSelect
+                disabledKeyboardNavigation
+                onChangeRaw={(e) => e.preventDefault()}
+                onKeyDown={(e) => e.preventDefault()}
+                onFocus={(e) => e.target.blur()}
+                calendarClassName="react-datepicker"
+                dayClassName={(date) => {
+                  const isFuture = date > new Date();
+                  const isToday = date.toDateString() === new Date().toDateString();
+                  
+                  if (isFuture) {
+                    return "!text-gray-600 !opacity-50 !cursor-not-allowed";
+                  } else if (isToday) {
+                    return "!text-yellow-400 !bg-yellow-500/20";
+                  } else {
+                    return "!text-white hover:!bg-pink-600/30";
+                  }
+                }}
               />
             </div>
 
@@ -497,35 +546,43 @@ export default function AcademyClassForm({ onSuccess }: AcademyClassFormProps) {
                 selected={formData.classDate}
                 onChange={(date) => setFormData(prev => ({ ...prev, classDate: date }))}
                 minDate={new Date()}
-                includeDates={getAvailableDates()}
-                excludeDates={[]}
-                dateFormat="MM/dd/yyyy"
-                required
-                disabled={!formData.classType}
-                className={formFieldClasses}
-                placeholderText="Select class date"
                 filterDate={(date) => {
                   // Only allow dates that are in the available dates list
                   return getAvailableDates().some(availableDate => 
                     availableDate.toDateString() === date.toDateString()
                   );
                 }}
+                dateFormat="MM/dd/yyyy"
+                required
+                disabled={!formData.classType}
+                className={formFieldClasses}
+                placeholderText="Select class date"
+                autoComplete="off"
                 dayClassName={(date) => {
-                  const availableDates = getAvailableDates();
-                  const isAvailable = availableDates.some(availableDate => 
-                    availableDate.toDateString() === date.toDateString()
-                  );
+                  const isAvailable = isDateAvailable(date);
                   const isToday = date.toDateString() === new Date().toDateString();
                   
                   if (isAvailable) {
-                    return 'text-green-400 bg-green-500/20 hover:bg-green-500/30';
+                    return "!text-white !bg-pink-600/30 !rounded-md !font-bold ring-1 ring-pink-500/60";
                   } else if (isToday) {
-                    return 'text-yellow-400 bg-yellow-500/20';
+                    return "!text-yellow-400 !bg-yellow-500/20";
                   } else {
-                    return 'text-gray-500 bg-gray-800/50 cursor-not-allowed';
+                    return "!text-gray-600 !opacity-50";
                   }
                 }}
+                highlightDates={getAvailableDates()}
+                showMonthDropdown
+                showYearDropdown
+                dropdownMode="select"
+                shouldCloseOnSelect
+                disabledKeyboardNavigation
+                onChangeRaw={(e) => e.preventDefault()}
+                onKeyDown={(e) => e.preventDefault()}
+                onFocus={(e) => e.target.blur()}
+                calendarClassName="react-datepicker"
+                renderDayContents={renderDayContents}
               />
+              <p className="mt-2 text-xs text-gray-400">Highlighted dates with 🌸 are available.</p>
             </div>
 
             <div>

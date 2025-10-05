@@ -117,13 +117,13 @@ export default function AcademyRegistrationDetailsModal({ registration, isOpen, 
                   )}
                   {registration.address.state && (
                     <div>
-                      <span className="text-gray-400 text-xs block">State</span>
+                      <span className="text-gray-400 text-xs block">Region</span>
                       <span className="text-white">{registration.address.state}</span>
                     </div>
                   )}
                   {registration.address.zipCode && (
                     <div>
-                      <span className="text-gray-400 text-xs block">Zip Code</span>
+                      <span className="text-gray-400 text-xs block">Zip Code(optional)</span>
                       <span className="text-white">{registration.address.zipCode}</span>
                     </div>
                   )}
