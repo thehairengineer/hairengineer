@@ -1,18 +1,15 @@
 'use client'
 
 import { useState, useEffect, useCallback, Suspense, lazy } from 'react'
-import { useRouter } from 'next/navigation'
-import { signOut } from 'next-auth/react'
-import Link from 'next/link'
 import DatePicker from 'react-datepicker'
 import 'react-datepicker/dist/react-datepicker.css'
-import { X, Check, Download as DownloadIcon, Trash2, DollarSign, LogOut as LogOutIcon, Users, Settings, Star, Plus, Home, Database as DatabaseIcon, Clock, Edit, History } from 'lucide-react'
+import { X, Download as DownloadIcon, Trash2, DollarSign, LogOut as LogOutIcon, Users, Settings, Star, Home, Clock, History, Search, Eye, XCircle } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { format, addDays, isWithinInterval, isSameDay, isAfter, isBefore, startOfDay, endOfDay } from 'date-fns'
+import { format } from 'date-fns'
 import toast from 'react-hot-toast'
-import { PlusIcon, TrashIcon, UsersIcon, ChevronDownIcon, CalendarIcon } from '@heroicons/react/24/outline'
+import { PlusIcon, CalendarIcon } from '@heroicons/react/24/outline'
 import { Skeleton } from "@/app/components/ui/skeleton";
-import { formatAmount, formatDate } from '@/app/lib/utils';
+import { formatAmount } from '@/app/lib/utils';
 
 // Lazy load components that aren't needed immediately
 const HairStylesManager = lazy(() => import('./HairStylesManager'))
@@ -21,6 +18,9 @@ const MultiDatePicker = lazy(() => import('./MultiDatePicker'))
 const PaymentModal = lazy(() => import('./modals/PaymentModal'))
 const PaymentHistoryModal = lazy(() => import('./modals/PaymentHistoryModal'))
 const ClientDetailsModal = lazy(() => import('./modals/ClientDetailsModal'))
+const AcademyPaymentModal = lazy(() => import('./modals/AcademyPaymentModal'))
+const AcademyPaymentHistoryModal = lazy(() => import('./modals/AcademyPaymentHistoryModal'))
+const AcademyRegistrationDetailsModal = lazy(() => import('./modals/AcademyRegistrationDetailsModal'))
 
 interface Appointment {
   _id: string
@@ -53,7 +53,7 @@ interface AvailableDate {
   currentAppointments: number
 }
 
-type TabType = 'overview' | 'appointments' | 'dates' | 'styles' | 'settings'
+type TabType = 'overview' | 'appointments' | 'dates' | 'styles' | 'settings' | 'academy'
 
 export default function AdminPanel() {
   const [appointments, setAppointments] = useState<Appointment[]>([])
@@ -63,7 +63,6 @@ export default function AdminPanel() {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
-  const router = useRouter()
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null)
   const [showPaymentModal, setShowPaymentModal] = useState(false)
   const [showPaymentHistory, setShowPaymentHistory] = useState(false)
@@ -91,6 +90,24 @@ export default function AdminPanel() {
     upcoming: [],
     past: []
   });
+
+  // Academy management state
+  const [academyActiveTab, setAcademyActiveTab] = useState<'registrations' | 'settings'>('registrations');
+  const [academyRegistrations, setAcademyRegistrations] = useState<any[]>([]);
+  const [academySettings, setAcademySettings] = useState<any>(null);
+  const [academyLoading, setAcademyLoading] = useState(true);
+  const [academySearchTerm, setAcademySearchTerm] = useState('');
+  const [academyFilterStatus, setAcademyFilterStatus] = useState<string>('all');
+  const [academyFilterPayment, setAcademyFilterPayment] = useState<string>('all');
+  const [selectedAcademyRegistration, setSelectedAcademyRegistration] = useState<any>(null);
+  const [showAcademyDetailModal, setShowAcademyDetailModal] = useState(false);
+  const [academySaving, setAcademySaving] = useState(false);
+  const [newBraidingDate, setNewBraidingDate] = useState<Date | null>(null);
+  const [newWigDate, setNewWigDate] = useState<Date | null>(null);
+  const [academyError, setAcademyError] = useState<string | null>(null);
+  const [showAcademyPaymentModal, setShowAcademyPaymentModal] = useState(false);
+  const [showAcademyPaymentHistory, setShowAcademyPaymentHistory] = useState(false);
+  const [deletingAcademyRegistrationId, setDeletingAcademyRegistrationId] = useState<string | null>(null);
 
   // Handle logout functionality
   const handleLogout = async () => {
@@ -123,7 +140,9 @@ export default function AdminPanel() {
         await Promise.all([
           fetchAppointments(), 
           fetchAvailableDates(),
-          fetchSystemSettings()
+          fetchSystemSettings(),
+          fetchAcademyRegistrations(),
+          fetchAcademySettings()
         ]);
       } catch (error) {
         // Error is handled in individual fetch functions
@@ -142,6 +161,14 @@ export default function AdminPanel() {
     
     return () => clearInterval(intervalId);
   }, []);
+
+  // Fetch academy data when academy tab is accessed
+  useEffect(() => {
+    if (activeTab === 'academy') {
+      fetchAcademyRegistrations();
+      fetchAcademySettings();
+    }
+  }, [activeTab]);
 
   // Update categorized appointments when appointments change
   useEffect(() => {
@@ -235,6 +262,170 @@ export default function AdminPanel() {
     }
   };
 
+  // Academy API functions
+  const fetchAcademyRegistrations = async () => {
+    try {
+      setAcademyLoading(true);
+      setAcademyError(null);
+      const response = await fetch('/api/academy-class', {
+        headers: {
+          'Cache-Control': 'no-cache'
+        }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        console.log('Academy registrations fetched:', data);
+        setAcademyRegistrations(Array.isArray(data) ? data : []);
+      } else {
+        const errorData = await response.json().catch(() => ({}));
+        const errorMessage = errorData.error || `HTTP ${response.status}: ${response.statusText}`;
+        console.error('Failed to fetch academy registrations:', errorMessage);
+        setAcademyError(errorMessage);
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Network error';
+      console.error('Error fetching academy registrations:', errorMessage);
+      setAcademyError(errorMessage);
+    } finally {
+      setAcademyLoading(false);
+    }
+  };
+
+  const fetchAcademySettings = async () => {
+    try {
+      const response = await fetch('/api/academy-class/settings', {
+        headers: {
+          'Cache-Control': 'no-cache'
+        }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        console.log('Academy settings fetched:', data);
+        setAcademySettings(data);
+      } else {
+        console.error('Failed to fetch academy settings:', response.status);
+      }
+    } catch (error) {
+      console.error('Error fetching academy settings:', error);
+    }
+  };
+
+  // Academy payment handling
+  const handleAcademyPaymentUpdate = async (data: {
+    amount: number
+    paymentMethod: string
+    note?: string
+    totalAmount?: number
+    resetPayment?: boolean
+  }) => {
+    if (!selectedAcademyRegistration) return;
+
+    try {
+      const response = await fetch(`/api/academy-class/${selectedAcademyRegistration._id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Failed to update payment');
+      }
+
+      // Refresh the registrations list
+      await fetchAcademyRegistrations();
+      toast.success('Payment updated successfully!');
+    } catch (error) {
+      console.error('Error updating payment:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to update payment');
+    }
+  };
+
+  const handleDeleteAcademyRegistration = async (id: string) => {
+    if (!window.confirm('Are you sure you want to delete this registration? This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      setError(null);
+      setDeletingAcademyRegistrationId(id);
+      
+      // Create a slight delay before actual deletion to allow animation to be noticed
+      await new Promise(resolve => setTimeout(resolve, 600));
+      
+      const response = await fetch(`/api/academy-class/${id}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete registration');
+      }
+
+      await fetchAcademyRegistrations();
+      toast.success('Registration deleted successfully!');
+    } catch (error) {
+      console.error('Error deleting registration:', error);
+      toast.error('Failed to delete registration');
+    } finally {
+      setDeletingAcademyRegistrationId(null);
+    }
+  };
+
+  const downloadAcademyCSV = () => {
+    // Define CSV headers
+    const headers = [
+      'First Name',
+      'Last Name',
+      'Email',
+      'Phone',
+      'Class Type',
+      'Class Date',
+      'Time Slot',
+      'Skill Level',
+      'Status',
+      'Payment Status',
+      'Total Fee',
+      'Amount Paid',
+      'Created At'
+    ];
+
+    // Convert registrations to CSV rows
+    const csvRows = academyRegistrations.map(registration => [
+      registration.firstName,
+      registration.lastName,
+      registration.email,
+      registration.phoneNumber,
+      registration.classType,
+      new Date(registration.classDate).toLocaleDateString(),
+      registration.timeSlot,
+      registration.skillLevel,
+      registration.status,
+      registration.paymentStatus,
+      registration.totalFee,
+      registration.amountPaid || 0,
+      registration.createdAt ? new Date(registration.createdAt).toLocaleString() : ''
+    ]);
+
+    // Combine headers and rows
+    const csvContent = [
+      headers.join(','),
+      ...csvRows.map(row => row.map(cell => `"${cell}"`).join(','))
+    ].join('\n');
+
+    // Create and trigger download
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `academy-registrations-${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const updateSystemSettings = async () => {
     if (updatingSettings) return;
     
@@ -275,26 +466,6 @@ export default function AdminPanel() {
     }
   };
 
-  const handleStatusChange = async (id: string, newStatus: string) => {
-    try {
-      setError(null)
-      const response = await fetch('/api/appointments', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ _id: id, status: newStatus }),
-      })
-      if (!response.ok) throw new Error('Failed to update appointment status')
-      await fetchAppointments()
-      setSuccess('Appointment status updated successfully')
-    router.refresh()
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to update appointment status'
-      setError(message)
-      console.error('Failed to update appointment status:', error)
-    }
-  }
 
   const handleAddDate = async () => {
     if (selectedDates.length === 0) {
@@ -335,37 +506,6 @@ export default function AdminPanel() {
     }
   };
 
-  const handleRemoveDate = async (dateToRemove: AvailableDate) => {
-    try {
-      setError(null)
-      setSuccess(null) // Clear previous success message
-      setDeletingDateId(dateToRemove._id) // Set the deleting state
-      
-      const response = await fetch(`/api/available-dates?id=${dateToRemove._id}`, {
-        method: 'DELETE',
-      })
-      if (!response.ok) throw new Error('Failed to remove available date')
-      
-      // Wait a moment for animation to complete
-      setTimeout(async () => {
-      const data = await response.json()
-      // Update the state with the new dates list from the response
-      if (data.dates) {
-        setAvailableDates(data.dates)
-      } else {
-        // Fallback to fetching dates if response doesn't include them
-        await fetchAvailableDates()
-      }
-        setSuccess(`Date removed successfully: ${format(new Date(dateToRemove.date), 'MMM d, yyyy')}`)
-        setDeletingDateId(null) // Reset deleting state
-      }, 300)
-    } catch (error) {
-      setDeletingDateId(null) // Reset deleting state on error
-      const message = error instanceof Error ? error.message : 'Failed to remove available date'
-      setError(message)
-      console.error('Failed to remove available date:', error)
-    }
-  }
 
   const handleDeleteAppointment = async (id: string) => {
     if (!window.confirm('Are you sure you want to delete this appointment? This action cannot be undone.')) {
@@ -583,53 +723,6 @@ export default function AdminPanel() {
   )
   }, [deletingAppointmentId]);
 
-  const downloadCSV = () => {
-    // Define CSV headers
-    const headers = [
-      'Name',
-      'Phone',
-      'WhatsApp',
-      'Snapchat',
-      'Service',
-      'Hair Color',
-      'Preferred Length',
-      'Date',
-      'Status',
-      'Created At',
-      'Updated At'
-    ]
-
-    // Convert appointments to CSV rows
-    const csvRows = appointments.map(appointment => [
-      appointment.name,
-      appointment.phone,
-      appointment.whatsapp,
-      appointment.snapchat || '',
-      formatServiceName(appointment.service),
-      appointment.hairColor,
-      appointment.preferredLength,
-      new Date(appointment.date).toLocaleDateString(),
-      appointment.status,
-      appointment.createdAt ? new Date(appointment.createdAt).toLocaleString() : '',
-      appointment.updatedAt ? new Date(appointment.updatedAt).toLocaleString() : ''
-    ])
-
-    // Combine headers and rows
-    const csvContent = [
-      headers.join(','),
-      ...csvRows.map(row => row.map(cell => `"${cell}"`).join(','))
-    ].join('\n')
-
-    // Create and trigger download
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-    const link = document.createElement('a')
-    const url = URL.createObjectURL(blob)
-    link.setAttribute('href', url)
-    link.setAttribute('download', `hair-engineer-appointments-${new Date().toISOString().split('T')[0]}.csv`)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-  }
 
   const handlePaymentUpdate = async (paymentData: {
     amount: number
@@ -846,6 +939,17 @@ export default function AdminPanel() {
           >
             <Settings size={16} className="mr-1.5" />
             Settings
+          </button>
+          <button
+            onClick={() => setActiveTab('academy')}
+            className={`px-3 py-2 rounded-md text-sm font-medium flex items-center ${
+              activeTab === 'academy' 
+                ? 'bg-pink-500/20 text-pink-300' 
+                : 'hover:bg-pink-500/10 text-gray-300 hover:text-pink-200'
+            }`}
+          >
+            <Users size={16} className="mr-1.5" />
+            Academy
           </button>
         </div>
         
@@ -1125,6 +1229,641 @@ export default function AdminPanel() {
     );
   };
 
+  const renderAcademyTab = () => {
+    return (
+      <div>
+        <h2 className="text-xl font-bold text-pink-300 mb-4 font-['Noto_Serif_Display']">Academy Management</h2>
+        
+        {/* Academy sub-tabs */}
+        <div className="flex space-x-1 mb-6 border-b border-gray-700">
+          <button
+            onClick={() => setAcademyActiveTab('registrations')}
+            className={`px-4 py-2 text-sm font-medium ${
+              academyActiveTab === 'registrations'
+                ? 'border-b-2 border-pink-500 text-pink-300'
+                : 'text-gray-400 hover:text-gray-300'
+            } transition-colors duration-200`}
+          >
+            <Users className="w-4 h-4 inline mr-2" />
+            Registrations
+          </button>
+          <button
+            onClick={() => setAcademyActiveTab('settings')}
+            className={`px-4 py-2 text-sm font-medium ${
+              academyActiveTab === 'settings'
+                ? 'border-b-2 border-pink-500 text-pink-300'
+                : 'text-gray-400 hover:text-gray-300'
+            } transition-colors duration-200`}
+          >
+            <Settings className="w-4 h-4 inline mr-2" />
+            Settings
+          </button>
+        </div>
+
+        {academyActiveTab === 'registrations' && (
+          <div className="bg-black border border-pink-500/20 rounded-lg shadow-lg">
+            {/* Error Display */}
+            {academyError && (
+              <div className="bg-red-500/20 border border-red-500/40 text-red-200 px-4 py-3 m-4 rounded-lg">
+                <div className="flex items-center">
+                  <XCircle className="w-5 h-5 mr-3 text-red-400" />
+                  <div>
+                    <h4 className="font-semibold text-red-300 mb-1">Error Loading Registrations</h4>
+                    <p className="text-sm">{academyError}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+            
+            {/* Search and Filters */}
+            <div className="p-4 border-b border-gray-700">
+              <div className="flex flex-col sm:flex-row gap-4">
+                <div className="flex-1">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <input
+                      type="text"
+                      placeholder="Search registrations..."
+                      value={academySearchTerm}
+                      onChange={(e) => setAcademySearchTerm(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white placeholder-gray-400"
+                    />
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      fetchAcademyRegistrations();
+                    }}
+                    className="px-3 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700 transition-colors duration-200 flex items-center"
+                    title="Refresh registrations"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                  </button>
+                  <button
+                    onClick={downloadAcademyCSV}
+                    className="px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors duration-200 flex items-center"
+                    title="Download CSV"
+                  >
+                    <DownloadIcon size={16} />
+                  </button>
+                  <select
+                    value={academyFilterStatus}
+                    onChange={(e) => setAcademyFilterStatus(e.target.value)}
+                    className="px-3 py-2 bg-black/40 border border-gray-700 rounded-lg text-white focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+                  >
+                    <option value="all">All Status</option>
+                    <option value="pending">Pending</option>
+                    <option value="confirmed">Confirmed</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                  <select
+                    value={academyFilterPayment}
+                    onChange={(e) => setAcademyFilterPayment(e.target.value)}
+                    className="px-3 py-2 bg-black/40 border border-gray-700 rounded-lg text-white focus:ring-2 focus:ring-pink-500 focus:border-pink-500"
+                  >
+                    <option value="all">All Payments</option>
+                    <option value="unpaid">Unpaid</option>
+                    <option value="partial">Partial</option>
+                    <option value="full">Full</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Registrations Table */}
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-gray-800/50">
+                  <tr>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Student</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Class</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Date</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Status</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Payment</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-700">
+                  {academyLoading ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-8 text-center text-gray-400">
+                        <div className="flex items-center justify-center">
+                          <svg className="animate-spin h-5 w-5 text-pink-500 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                          </svg>
+                          Loading registrations...
+                        </div>
+                      </td>
+                    </tr>
+                  ) : academyRegistrations.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-8 text-center text-gray-400">
+                        <div className="space-y-2">
+                          <p>No registrations found</p>
+                          <p className="text-xs text-gray-500">Total registrations: {academyRegistrations.length}</p>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    academyRegistrations.map((registration) => (
+                      <tr key={registration._id} className="hover:bg-gray-800/30">
+                        <td className="px-4 py-4 whitespace-nowrap">
+                          <div>
+                            <div className="text-sm font-medium text-white">
+                              {registration.firstName} {registration.lastName}
+                            </div>
+                            <div className="text-sm text-gray-400">{registration.email}</div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-300">
+                          {registration.classType}
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-300">
+                          {new Date(registration.classDate).toLocaleDateString()}
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap">
+                          <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                            registration.status === 'confirmed' 
+                              ? 'bg-green-100 text-green-800' 
+                              : registration.status === 'pending'
+                              ? 'bg-yellow-100 text-yellow-800'
+                              : 'bg-red-100 text-red-800'
+                          }`}>
+                            {registration.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-300">
+                          GHC {registration.amountPaid || 0} / {registration.totalFee}
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap text-sm font-medium">
+                          <div className="flex justify-end space-x-1 sm:space-x-2">
+                            <button
+                              onClick={() => {
+                                setSelectedAcademyRegistration(registration);
+                                setShowAcademyPaymentModal(true);
+                              }}
+                              className="p-1 text-pink-300 hover:text-pink-100 hover:bg-pink-900/30 rounded"
+                              title="Update Payment"
+                            >
+                              <DollarSign size={16} />
+                            </button>
+                            <button
+                              onClick={() => {
+                                setSelectedAcademyRegistration(registration);
+                                setShowAcademyPaymentHistory(true);
+                              }}
+                              className="p-1 text-blue-300 hover:text-blue-100 hover:bg-blue-900/30 rounded"
+                              title="View Payment History"
+                            >
+                              <History size={16} />
+                            </button>
+                            <button
+                              onClick={() => {
+                                setSelectedAcademyRegistration(registration);
+                                setShowAcademyDetailModal(true);
+                              }}
+                              className="p-1 text-green-300 hover:text-green-100 hover:bg-green-900/30 rounded"
+                              title="View Registration Details"
+                            >
+                              <Eye size={16} />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteAcademyRegistration(registration._id)}
+                              disabled={deletingAcademyRegistrationId === registration._id}
+                              className="p-1 text-red-300 hover:text-red-100 hover:bg-red-900/30 rounded disabled:opacity-50"
+                              title="Delete Registration"
+                            >
+                              {deletingAcademyRegistrationId === registration._id ? (
+                                <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                              ) : (
+                                <Trash2 size={16} />
+                              )}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {academyActiveTab === 'settings' && (
+          <div className="bg-black border border-pink-500/20 rounded-lg shadow-lg p-6">
+            <div className="space-y-8">
+              {/* Braiding Class Settings */}
+              <div>
+                <h3 className="text-lg font-semibold text-pink-300 mb-4">Braiding Class Settings</h3>
+                <div className="bg-gray-800/30 p-4 rounded-lg space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">Total Fee (GHC)</label>
+                      <input
+                        type="number"
+                        value={academySettings?.braidingClass?.totalFee || 0}
+                        onChange={(e) => setAcademySettings((prev: any) => ({
+                          ...prev,
+                          braidingClass: { ...prev.braidingClass, totalFee: Number(e.target.value) }
+                        }))}
+                        className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">Deposit Amount (GHC)</label>
+                      <input
+                        type="number"
+                        value={academySettings?.braidingClass?.depositAmount || 0}
+                        onChange={(e) => setAcademySettings((prev: any) => ({
+                          ...prev,
+                          braidingClass: { ...prev.braidingClass, depositAmount: Number(e.target.value) }
+                        }))}
+                        className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">Class Duration</label>
+                      <input
+                        type="text"
+                        value={academySettings?.braidingClass?.duration || ''}
+                        onChange={(e) => setAcademySettings((prev: any) => ({
+                          ...prev,
+                          braidingClass: { ...prev.braidingClass, duration: e.target.value }
+                        }))}
+                        placeholder="e.g., 3 hours, 1 day"
+                        className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white placeholder-gray-400"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">Class Capacity (Max Students)</label>
+                      <input
+                        type="number"
+                        value={academySettings?.braidingClass?.classCapacity || 1}
+                        onChange={(e) => setAcademySettings((prev: any) => ({
+                          ...prev,
+                          braidingClass: { ...prev.braidingClass, classCapacity: Number(e.target.value) }
+                        }))}
+                        className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">Available Time Slots</label>
+                      <select
+                        value={academySettings?.braidingClass?.timeSlots || ''}
+                        onChange={(e) => setAcademySettings((prev: any) => ({
+                          ...prev,
+                          braidingClass: { ...prev.braidingClass, timeSlots: e.target.value }
+                        }))}
+                        className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white"
+                      >
+                        <option value="">Select time slots</option>
+                        <option value="Morning (9:00 AM - 12:00 PM)">Morning (9:00 AM - 12:00 PM)</option>
+                        <option value="Afternoon (1:00 PM - 4:00 PM)">Afternoon (1:00 PM - 4:00 PM)</option>
+                        <option value="Both Morning and Afternoon">Both Morning and Afternoon</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Available Dates for Braiding Class */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">Available Dates</label>
+                    <div className="flex gap-2 mb-2">
+                      <DatePicker
+                        selected={newBraidingDate}
+                        onChange={(date) => setNewBraidingDate(date)}
+                        minDate={new Date()}
+                        dateFormat="MM/dd/yyyy"
+                        placeholderText="Select date to add"
+                        className="px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white placeholder-gray-400"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (newBraidingDate) {
+                            const dateStr = newBraidingDate.toISOString().split('T')[0];
+                            setAcademySettings((prev: any) => ({
+                              ...prev,
+                              braidingClass: {
+                                ...prev.braidingClass,
+                                availableDates: [...(prev.braidingClass?.availableDates || []), dateStr]
+                              }
+                            }));
+                            setNewBraidingDate(null);
+                          }
+                        }}
+                        className="px-3 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700 transition-colors duration-200"
+                      >
+                        Add Date
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {academySettings?.braidingClass?.availableDates?.map((date: any, index: number) => (
+                        <span key={index} className="inline-flex items-center px-2 py-1 bg-pink-500/20 text-pink-300 rounded-md text-sm">
+                          {new Date(date).toLocaleDateString()}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAcademySettings((prev: any) => ({
+                                ...prev,
+                                braidingClass: {
+                                  ...prev.braidingClass,
+                                  availableDates: prev.braidingClass.availableDates.filter((_: any, i: number) => i !== index)
+                                }
+                              }));
+                            }}
+                            className="ml-2 text-red-400 hover:text-red-300"
+                          >
+                            <X size={14} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Wig Class Settings */}
+              <div>
+                <h3 className="text-lg font-semibold text-pink-300 mb-4">Wig Class Settings</h3>
+                <div className="bg-gray-800/30 p-4 rounded-lg space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">Full Package Fee (GHC)</label>
+                      <input
+                        type="number"
+                        value={academySettings?.wigClass?.fullPackage?.totalFee || 0}
+                        onChange={(e) => setAcademySettings((prev: any) => ({
+                          ...prev,
+                          wigClass: { 
+                            ...prev.wigClass, 
+                            fullPackage: { ...prev.wigClass.fullPackage, totalFee: Number(e.target.value) }
+                          }
+                        }))}
+                        className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">Full Package Deposit (GHC)</label>
+                      <input
+                        type="number"
+                        value={academySettings?.wigClass?.fullPackage?.depositAmount || 0}
+                        onChange={(e) => setAcademySettings((prev: any) => ({
+                          ...prev,
+                          wigClass: { 
+                            ...prev.wigClass, 
+                            fullPackage: { ...prev.wigClass.fullPackage, depositAmount: Number(e.target.value) }
+                          }
+                        }))}
+                        className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">Full Package Duration</label>
+                      <input
+                        type="text"
+                        value={academySettings?.wigClass?.fullPackage?.duration || ''}
+                        onChange={(e) => setAcademySettings((prev: any) => ({
+                          ...prev,
+                          wigClass: { 
+                            ...prev.wigClass, 
+                            fullPackage: { ...prev.wigClass.fullPackage, duration: e.target.value }
+                          }
+                        }))}
+                        placeholder="e.g., 2 days, 16 hours"
+                        className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white placeholder-gray-400"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">Installation Only Fee (GHC)</label>
+                      <input
+                        type="number"
+                        value={academySettings?.wigClass?.installationOnly?.totalFee || 0}
+                        onChange={(e) => setAcademySettings((prev: any) => ({
+                          ...prev,
+                          wigClass: { 
+                            ...prev.wigClass, 
+                            installationOnly: { ...prev.wigClass.installationOnly, totalFee: Number(e.target.value) }
+                          }
+                        }))}
+                        className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">Installation Deposit (GHC)</label>
+                      <input
+                        type="number"
+                        value={academySettings?.wigClass?.installationOnly?.depositAmount || 0}
+                        onChange={(e) => setAcademySettings((prev: any) => ({
+                          ...prev,
+                          wigClass: { 
+                            ...prev.wigClass, 
+                            installationOnly: { ...prev.wigClass.installationOnly, depositAmount: Number(e.target.value) }
+                          }
+                        }))}
+                        className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">Installation Duration</label>
+                      <input
+                        type="text"
+                        value={academySettings?.wigClass?.installationOnly?.duration || ''}
+                        onChange={(e) => setAcademySettings((prev: any) => ({
+                          ...prev,
+                          wigClass: { 
+                            ...prev.wigClass, 
+                            installationOnly: { ...prev.wigClass.installationOnly, duration: e.target.value }
+                          }
+                        }))}
+                        placeholder="e.g., 1 day, 8 hours"
+                        className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white placeholder-gray-400"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">Class Capacity (Max Students)</label>
+                      <input
+                        type="number"
+                        value={academySettings?.wigClass?.classCapacity || 1}
+                        onChange={(e) => setAcademySettings((prev: any) => ({
+                          ...prev,
+                          wigClass: { ...prev.wigClass, classCapacity: Number(e.target.value) }
+                        }))}
+                        className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">Available Time Slots</label>
+                      <select
+                        value={academySettings?.wigClass?.timeSlots || ''}
+                        onChange={(e) => setAcademySettings((prev: any) => ({
+                          ...prev,
+                          wigClass: { ...prev.wigClass, timeSlots: e.target.value }
+                        }))}
+                        className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white"
+                      >
+                        <option value="">Select time slots</option>
+                        <option value="Morning (9:00 AM - 12:00 PM)">Morning (9:00 AM - 12:00 PM)</option>
+                        <option value="Afternoon (1:00 PM - 4:00 PM)">Afternoon (1:00 PM - 4:00 PM)</option>
+                        <option value="Both Morning and Afternoon">Both Morning and Afternoon</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Available Dates for Wig Class */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">Available Dates</label>
+                    <div className="flex gap-2 mb-2">
+                      <DatePicker
+                        selected={newWigDate}
+                        onChange={(date) => setNewWigDate(date)}
+                        minDate={new Date()}
+                        dateFormat="MM/dd/yyyy"
+                        placeholderText="Select date to add"
+                        className="px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white placeholder-gray-400"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (newWigDate) {
+                            const dateStr = newWigDate.toISOString().split('T')[0];
+                            setAcademySettings((prev: any) => ({
+                              ...prev,
+                              wigClass: {
+                                ...prev.wigClass,
+                                availableDates: [...(prev.wigClass?.availableDates || []), dateStr]
+                              }
+                            }));
+                            setNewWigDate(null);
+                          }
+                        }}
+                        className="px-3 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700 transition-colors duration-200"
+                      >
+                        Add Date
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {academySettings?.wigClass?.availableDates?.map((date: any, index: number) => (
+                        <span key={index} className="inline-flex items-center px-2 py-1 bg-pink-500/20 text-pink-300 rounded-md text-sm">
+                          {new Date(date).toLocaleDateString()}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAcademySettings((prev: any) => ({
+                                ...prev,
+                                wigClass: {
+                                  ...prev.wigClass,
+                                  availableDates: prev.wigClass.availableDates.filter((_: any, i: number) => i !== index)
+                                }
+                              }));
+                            }}
+                            className="ml-2 text-red-400 hover:text-red-300"
+                          >
+                            <X size={14} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* General Settings */}
+              <div>
+                <h3 className="text-lg font-semibold text-pink-300 mb-4">General Settings</h3>
+                <div className="bg-gray-800/30 p-4 rounded-lg space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">Academy Location</label>
+                      <input
+                        type="text"
+                        value={academySettings?.location || ''}
+                        onChange={(e) => setAcademySettings((prev: any) => ({
+                          ...prev,
+                          location: e.target.value
+                        }))}
+                        placeholder="e.g., Accra, Ghana"
+                        className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white placeholder-gray-400"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">Contact Phone</label>
+                      <input
+                        type="text"
+                        value={academySettings?.contactInfo?.phone || ''}
+                        onChange={(e) => setAcademySettings((prev: any) => ({
+                          ...prev,
+                          contactInfo: { ...prev.contactInfo, phone: e.target.value }
+                        }))}
+                        placeholder="e.g., +233 123 456 789"
+                        className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white placeholder-gray-400"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">Contact Email</label>
+                    <input
+                      type="email"
+                      value={academySettings?.contactInfo?.email || ''}
+                      onChange={(e) => setAcademySettings((prev: any) => ({
+                        ...prev,
+                        contactInfo: { ...prev.contactInfo, email: e.target.value }
+                      }))}
+                      placeholder="e.g., info@hairengineer.com"
+                      className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white placeholder-gray-400"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  onClick={async () => {
+                    setAcademySaving(true);
+                    try {
+                      const response = await fetch('/api/academy-class/settings', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(academySettings)
+                      });
+                      if (response.ok) {
+                        toast.success('Settings saved successfully!');
+                      }
+                    } catch (error) {
+                      toast.error('Failed to save settings');
+                    } finally {
+                      setAcademySaving(false);
+                    }
+                  }}
+                  disabled={academySaving}
+                  className="px-6 py-3 bg-pink-600 text-white rounded-lg hover:bg-pink-700 disabled:bg-gray-400 transition-colors duration-200 font-medium"
+                >
+                  {academySaving ? 'Saving...' : 'Save All Settings'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="min-h-screen w-full overflow-y-auto pb-20 hide-scrollbar">
       {/* Top navigation bar with tabs and logout button */}
@@ -1228,6 +1967,8 @@ export default function AdminPanel() {
           )}
 
           {activeTab === 'settings' && renderSettingsTab()}
+          
+          {activeTab === 'academy' && renderAcademyTab()}
           </>
         )}
       </div>
@@ -1282,6 +2023,35 @@ export default function AdminPanel() {
             isOpen={showClientDetails}
             onClose={() => setShowClientDetails(false)}
             formatServiceName={formatServiceName}
+          />
+        )}
+
+        {/* Academy Modals */}
+        {showAcademyPaymentModal && (
+          <AcademyPaymentModal
+            registration={selectedAcademyRegistration}
+            isOpen={showAcademyPaymentModal}
+            onClose={() => setShowAcademyPaymentModal(false)}
+            onSubmit={handleAcademyPaymentUpdate}
+          />
+        )}
+        
+        {showAcademyPaymentHistory && (
+          <AcademyPaymentHistoryModal
+            registration={selectedAcademyRegistration}
+            isOpen={showAcademyPaymentHistory}
+            onClose={() => {
+              setShowAcademyPaymentHistory(false);
+              setSelectedAcademyRegistration(null);
+            }}
+          />
+        )}
+
+        {showAcademyDetailModal && (
+          <AcademyRegistrationDetailsModal
+            registration={selectedAcademyRegistration}
+            isOpen={showAcademyDetailModal}
+            onClose={() => setShowAcademyDetailModal(false)}
           />
         )}
       </Suspense>

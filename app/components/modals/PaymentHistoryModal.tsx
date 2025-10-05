@@ -1,6 +1,5 @@
 'use client'
 
-import { X } from 'lucide-react'
 import { formatAmount, formatDate } from '@/app/lib/utils'
 
 interface Appointment {

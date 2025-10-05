@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import AdminPanel from '@/app/components/AdminPanel';
 import { cookies } from 'next/headers';
 
+// OBSOLETE: This dashboard is no longer used. Academy management has been moved to the main /admin panel.
 export default function AdminDashboard() {
   // Get auth status from cookies (this is server-side)
   const cookieStore = cookies();

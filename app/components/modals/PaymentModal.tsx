@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { X, Check } from 'lucide-react'
-import { formatAmount, formatDate } from '@/app/lib/utils'
+import { formatAmount } from '@/app/lib/utils'
 
 interface Appointment {
   _id: string

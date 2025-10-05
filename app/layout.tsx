@@ -2,10 +2,7 @@
 
 import './globals.css'
 import { Montserrat, Lato, Playfair_Display } from 'next/font/google'
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
 import { Toaster } from 'react-hot-toast'
-import { Metadata } from 'next'
 
 const montserrat = Montserrat({
   subsets: ['latin'],
@@ -26,36 +23,35 @@ const playfair = Playfair_Display({
   weight: ['400', '500', '600', '700'],
 })
 
-const metadata: Metadata = {
-  title: 'The Hair Engineer - Professional Hair Styling & Wig Making Services',
-  description: 'Expert hair styling, wig making, braids, locs, and bridal hair services. Book your appointment with The Hair Engineer for precision-engineered beauty and confidence. Professional hairstyling in Ghana.',
-  keywords: 'hair stylist, wig making, braids, locs, hair extensions, bridal hair, hair styling Ghana, professional hairstyling, custom wigs, hair installations',
-  authors: [{ name: 'The Hair Engineer' }],
-  creator: 'The Hair Engineer',
-  publisher: 'The Hair Engineer',
-  robots: 'index, follow',
-  openGraph: {
-    title: 'The Hair Engineer - Professional Hair Styling & Wig Making',
-    description: 'Expert hair styling, wig making, braids, locs, and bridal hair services. Book your appointment for precision-engineered beauty and confidence.',
-    type: 'website',
-    locale: 'en_US',
-    siteName: 'The Hair Engineer',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'The Hair Engineer - Professional Hair Styling & Wig Making',
-    description: 'Expert hair styling, wig making, braids, locs, and bridal hair services. Book your appointment for precision-engineered beauty and confidence.',
-  },
-  viewport: 'width=device-width, initial-scale=1.0, user-scalable=yes',
-  themeColor: '#ec4899',
-}
+// const metadata: Metadata = {
+//   title: 'The Hair Engineer - Professional Hair Styling & Wig Making Services',
+//   description: 'Expert hair styling, wig making, braids, locs, and bridal hair services. Book your appointment with The Hair Engineer for precision-engineered beauty and confidence. Professional hairstyling in Ghana.',
+//   keywords: 'hair stylist, wig making, braids, locs, hair extensions, bridal hair, hair styling Ghana, professional hairstyling, custom wigs, hair installations',
+//   authors: [{ name: 'The Hair Engineer' }],
+//   creator: 'The Hair Engineer',
+//   publisher: 'The Hair Engineer',
+//   robots: 'index, follow',
+//   openGraph: {
+//     title: 'The Hair Engineer - Professional Hair Styling & Wig Making',
+//     description: 'Expert hair styling, wig making, braids, locs, and bridal hair services. Book your appointment for precision-engineered beauty and confidence.',
+//     type: 'website',
+//     locale: 'en_US',
+//     siteName: 'The Hair Engineer',
+//   },
+//   twitter: {
+//     card: 'summary_large_image',
+//     title: 'The Hair Engineer - Professional Hair Styling & Wig Making',
+//     description: 'Expert hair styling, wig making, braids, locs, and bridal hair services. Book your appointment for precision-engineered beauty and confidence.',
+//   },
+//   viewport: 'width=device-width, initial-scale=1.0, user-scalable=yes',
+//   themeColor: '#ec4899',
+// }
 
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  const router = useRouter()
   
   // Disabled the long press admin access feature as it was triggering randomly
   // and interfering with normal user interactions (scrolling, reading, etc.)

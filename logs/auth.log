@@ -34,3 +34,30 @@
 [2025-10-04T00:49:53.491Z] [DEBUG] [AUTH] Getting user from token
 [2025-10-04T00:49:53.492Z] [DEBUG] [AUTH] Retrieving token from cookies
 [2025-10-04T00:49:53.493Z] [DEBUG] [AUTH] Retrieving token from server action
+[2025-10-05T09:32:22.370Z] [DEBUG] [AUTH] Getting user from token
+[2025-10-05T09:32:22.375Z] [DEBUG] [AUTH] Retrieving token from cookies
+[2025-10-05T09:32:22.376Z] [DEBUG] [AUTH] Retrieving token from middleware request
+[2025-10-05T09:32:22.863Z] [DEBUG] [AUTH] Getting user from token
+[2025-10-05T09:32:22.870Z] [DEBUG] [AUTH] Retrieving token from cookies
+[2025-10-05T09:32:22.872Z] [DEBUG] [AUTH] Retrieving token from server action
+[2025-10-05T09:32:22.889Z] [DEBUG] [AUTH] Getting user from token
+[2025-10-05T09:32:22.891Z] [DEBUG] [AUTH] Retrieving token from cookies
+[2025-10-05T09:32:22.892Z] [DEBUG] [AUTH] Retrieving token from server action
+[2025-10-05T09:55:37.111Z] [DEBUG] [AUTH] Getting user from token
+[2025-10-05T09:55:37.115Z] [DEBUG] [AUTH] Retrieving token from cookies
+[2025-10-05T09:55:37.116Z] [DEBUG] [AUTH] Retrieving token from middleware request
+[2025-10-05T09:55:37.253Z] [DEBUG] [AUTH] Getting user from token
+[2025-10-05T09:55:37.256Z] [DEBUG] [AUTH] Retrieving token from cookies
+[2025-10-05T09:55:37.257Z] [DEBUG] [AUTH] Retrieving token from server action
+[2025-10-05T09:55:37.278Z] [DEBUG] [AUTH] Getting user from token
+[2025-10-05T09:55:37.279Z] [DEBUG] [AUTH] Retrieving token from cookies
+[2025-10-05T09:55:37.280Z] [DEBUG] [AUTH] Retrieving token from server action
+[2025-10-05T10:05:59.032Z] [DEBUG] [AUTH] Getting user from token
+[2025-10-05T10:05:59.038Z] [DEBUG] [AUTH] Retrieving token from cookies
+[2025-10-05T10:05:59.039Z] [DEBUG] [AUTH] Retrieving token from middleware request
+[2025-10-05T10:05:59.406Z] [DEBUG] [AUTH] Getting user from token
+[2025-10-05T10:05:59.407Z] [DEBUG] [AUTH] Retrieving token from cookies
+[2025-10-05T10:05:59.408Z] [DEBUG] [AUTH] Retrieving token from server action
+[2025-10-05T10:05:59.440Z] [DEBUG] [AUTH] Getting user from token
+[2025-10-05T10:05:59.442Z] [DEBUG] [AUTH] Retrieving token from cookies
+[2025-10-05T10:05:59.442Z] [DEBUG] [AUTH] Retrieving token from server action

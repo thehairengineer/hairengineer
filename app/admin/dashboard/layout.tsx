@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getUserFromToken } from '@/app/lib/jwt-auth';
+import AdminNav from '@/app/components/AdminNav';
 
 export default async function DashboardLayout({
   children,
@@ -20,6 +21,9 @@ export default async function DashboardLayout({
     // If we get here, user is authenticated so render the dashboard
     return (
       <div className="flex min-h-screen max-h-screen flex-col bg-gray-950 text-white overflow-hidden">
+        {/* Admin Navigation */}
+        <AdminNav />
+        
         {/* Main content */}
         <main className="flex-1 px-4 py-6 overflow-y-auto">
           <div className="container mx-auto">
