@@ -87,7 +87,6 @@ export default function Home() {
             animate={{ opacity: 1, y: 0, scale: 1.1 }}
             transition={{ delay: 0.2, duration: 0.5 }}
           >
-            Engineering Beauty & Confidence
           </motion.p>
           <motion.div
             className="w-40 sm:w-48 relative"
@@ -148,7 +147,7 @@ export default function Home() {
               Thank you for choosing The Hair Engineer. Your trust and loyalty mean the world to me.
             </p>
             <div className="flex items-center justify-center">
-              <p className="script-font text-xl font-light">-Vanessa</p>
+              <p className="script-font text-xl font-light">-Lois</p>
               <motion.span 
                 className="ml-1 text-pink-300/50 cursor-pointer hover:text-pink-300 transition-colors duration-200"
                 initial={{ opacity: 0, scale: 0 }}

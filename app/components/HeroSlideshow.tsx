@@ -5,7 +5,8 @@ import Image from 'next/image'
 import { motion, AnimatePresence } from 'framer-motion'
 
 const slides = [
-  { src: '/images/slide1.jpeg', alt: 'Hair styling work 1' },
+  { src: '/images/slide8.jpeg', alt: 'Hair styling work 1' },
+  { src: '/images/slide1.jpeg', alt: 'Hair styling work 2' },
   { src: '/images/slide2.jpeg', alt: 'Hair styling work 2' },
   { src: '/images/slide3.jpeg', alt: 'Hair styling work 3' },
   { src: '/images/slide4.jpeg', alt: 'Hair styling work 4' },

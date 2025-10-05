@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import AcademyClassForm from '../components/AcademyClassForm';
 import { motion } from 'framer-motion';
@@ -8,9 +8,63 @@ import { Sparkles, ArrowLeft } from 'lucide-react';
 
 type ClassType = 'braiding' | 'wig' | null;
 
+interface AcademySettings {
+  braidingClass: {
+    totalFee: number;
+    depositAmount: number;
+    duration: string;
+    classCapacity: number;
+    timeSlots: string;
+    availableDates: string[];
+  };
+  wigClass: {
+    fullPackage: {
+      totalFee: number;
+      depositAmount: number;
+      duration: string;
+    };
+    installationOnly: {
+      totalFee: number;
+      depositAmount: number;
+      duration: string;
+    };
+    availableDates: string[];
+    classCapacity: number;
+    timeSlots: string;
+  };
+  location: string;
+  contactInfo: {
+    phone: string;
+    email: string;
+  };
+}
+
 export default function AcademyPage() {
   const [selectedClass, setSelectedClass] = useState<ClassType>(null);
   const [showForm, setShowForm] = useState(false);
+  const [settings, setSettings] = useState<AcademySettings | null>(null);
+  const [loadingSettings, setLoadingSettings] = useState(true);
+
+  // Fetch academy settings
+  useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        const response = await fetch('/api/academy-class/settings');
+        if (response.ok) {
+          const data = await response.json();
+          setSettings(data);
+        } else {
+          console.error('Failed to fetch academy settings');
+        }
+      } catch (error) {
+        console.error('Error fetching academy settings:', error);
+      } finally {
+        setLoadingSettings(false);
+      }
+    };
+
+    fetchSettings();
+  }, []);
 
   const handleClassSelect = (classType: ClassType) => {
     setSelectedClass(classType);
@@ -141,9 +195,25 @@ export default function AcademyPage() {
                 <p className="text-xs text-gray-400 mb-4">
                   Master all braiding techniques from knotless braids to cornrows, plus business & marketing strategies for 21st-century braiders.
                 </p>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-400">Duration:</span>
-                  <span className="text-pink-300 font-semibold">3 Weeks</span>
+                <div className="space-y-2 text-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-400">Duration:</span>
+                    <span className="text-pink-300 font-semibold">
+                      {loadingSettings ? 'Loading...' : settings?.braidingClass.duration || '3 Weeks'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-400">Total Fee:</span>
+                    <span className="text-pink-300 font-semibold">
+                      {loadingSettings ? 'Loading...' : settings?.braidingClass.totalFee ? `GHC ${settings.braidingClass.totalFee.toLocaleString()}` : 'GHC 1,500'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-400">Deposit:</span>
+                    <span className="text-pink-300 font-semibold">
+                      {loadingSettings ? 'Loading...' : settings?.braidingClass.depositAmount ? `GHC ${settings.braidingClass.depositAmount.toLocaleString()}` : 'GHC 500'}
+                    </span>
+                  </div>
                 </div>
                 <button className="w-full mt-4 px-4 py-2 bg-pink-500/20 hover:bg-pink-500/30 text-pink-200 text-sm font-medium rounded-md transition-all duration-300 border border-pink-500/40">
                   View Curriculum →
@@ -169,11 +239,27 @@ export default function AcademyPage() {
                 <div className="space-y-2 text-sm mb-4">
                   <div className="flex items-center justify-between">
                     <span className="text-gray-400">Full Package:</span>
-                    <span className="text-pink-300 font-semibold">GHC 2,500 (3 Weeks)</span>
+                    <span className="text-pink-300 font-semibold">
+                      {loadingSettings ? 'Loading...' : settings?.wigClass.fullPackage.totalFee ? `GHC ${settings.wigClass.fullPackage.totalFee.toLocaleString()} (${settings.wigClass.fullPackage.duration})` : 'GHC 2,500 (3 Weeks)'}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-gray-400">Installation Only:</span>
-                    <span className="text-pink-300 font-semibold">GHC 2,000 (2 Weeks)</span>
+                    <span className="text-pink-300 font-semibold">
+                      {loadingSettings ? 'Loading...' : settings?.wigClass.installationOnly.totalFee ? `GHC ${settings.wigClass.installationOnly.totalFee.toLocaleString()} (${settings.wigClass.installationOnly.duration})` : 'GHC 2,000 (2 Weeks)'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-400">Deposit (Full Package):</span>
+                    <span className="text-pink-300 font-semibold">
+                      {loadingSettings ? 'Loading...' : settings?.wigClass.fullPackage.depositAmount ? `GHC ${settings.wigClass.fullPackage.depositAmount.toLocaleString()}` : 'GHC 800'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-400">Deposit (Installation):</span>
+                    <span className="text-pink-300 font-semibold">
+                      {loadingSettings ? 'Loading...' : settings?.wigClass.installationOnly.depositAmount ? `GHC ${settings.wigClass.installationOnly.depositAmount.toLocaleString()}` : 'GHC 600'}
+                    </span>
                   </div>
                 </div>
                 <button className="w-full mt-4 px-4 py-2 bg-pink-500/20 hover:bg-pink-500/30 text-pink-200 text-sm font-medium rounded-md transition-all duration-300 border border-pink-500/40">
