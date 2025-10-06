@@ -4,7 +4,7 @@ import Image from 'next/image'
 import AppointmentForm from './components/AppointmentForm'
 import HeroSlideshow from './components/HeroSlideshow'
 import { useState, useMemo, useCallback } from 'react'
-import { Phone, Mail, Heart, Sparkles, CalendarDays, Star, Instagram, MessageCircle, Video } from 'lucide-react'
+import { Phone, Mail, Heart, Sparkles, CalendarDays, Star, Instagram, MessageCircle, Video, Calendar } from 'lucide-react'
 import { motion, Variants } from 'framer-motion'
 
 export default function Home() {
@@ -220,6 +220,23 @@ export default function Home() {
                 <li>Beginner & Master Classes – Learn braids, wig-making & installs directly from The Hair Engineer.</li>
                 <li>Luxury Hair Collection – Curated premium hair extensions for a flawless finish.</li>
               </ul>
+              <div className="mt-4 pt-4 border-t border-gray-700">
+                <button 
+                  onClick={() => {
+                    // Scroll to appointment form or trigger the booking flow
+                    setAcceptedTerms(true);
+                    setTimeout(() => {
+                      document.getElementById('appointment-form')?.scrollIntoView({ 
+                        behavior: 'smooth' 
+                      });
+                    }, 100);
+                  }}
+                  className="w-full px-4 py-3 bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white text-sm font-medium rounded-md transition-all duration-300 shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
+                >
+                  <Calendar size={16} />
+                  Book Appointment Now
+                </button>
+              </div>
             </motion.div>
 
             {/* Education Card */}
@@ -507,7 +524,7 @@ export default function Home() {
           
           {/* Appointment form would appear when terms are accepted */}
           {acceptedTerms && (
-            <div className="w-full max-w-2xl mx-auto">
+            <div id="appointment-form" className="w-full max-w-2xl mx-auto">
               <AppointmentForm />
             </div>
           )}
