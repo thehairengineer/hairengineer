@@ -29,7 +29,9 @@ interface AvailableDate {
 
 export default function SchedulePage() {
   const [availableDates, setAvailableDates] = useState<AvailableDate[]>([]);
+  const [bookedSlots, setBookedSlots] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingSlots, setLoadingSlots] = useState(false);
   const [currentMonth, setCurrentMonth] = useState<Date>(new Date());
   const router = useRouter();
   const { selectedStyle, selectedDate, selectedTime, setSelectedDate, setSelectedTime, getTotal } =
@@ -47,6 +49,33 @@ export default function SchedulePage() {
     if (!selectedStyle) return;
     fetchAvailableDates(currentMonth);
   }, [currentMonth, selectedStyle]);
+
+  // Fetch booked slots when user selects a date
+  useEffect(() => {
+    if (!selectedDate) {
+      setBookedSlots([]);
+      return;
+    }
+    const fetchBookedSlots = async () => {
+      setLoadingSlots(true);
+      try {
+        const dateStr = format(selectedDate, 'yyyy-MM-dd');
+        const response = await fetch(`/api/booked-slots?date=${dateStr}`);
+        if (response.ok) {
+          const data = await response.json();
+          const booked = data.bookedSlots ?? [];
+          setBookedSlots(booked);
+        } else {
+          setBookedSlots([]);
+        }
+      } catch {
+        setBookedSlots([]);
+      } finally {
+        setLoadingSlots(false);
+      }
+    };
+    fetchBookedSlots();
+  }, [selectedDate]);
 
   const fetchAvailableDates = async (month: Date) => {
     try {
@@ -203,25 +232,35 @@ export default function SchedulePage() {
           <div className="flex items-center gap-2 mb-4">
             <Clock className="w-5 h-5 text-white" />
             <h2 className="text-lg font-medium text-white">Select Time</h2>
+            {loadingSlots && (
+              <span className="text-xs text-pink-300/60">Checking availability...</span>
+            )}
           </div>
           {slots.length > 0 ? (
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
               {slots.map((time) => {
-                const isSelected = selectedTime === time;
+                const isBooked = bookedSlots.includes(time);
+                const isSelected = selectedTime === time && !isBooked;
                 return (
                   <motion.button
                     key={time}
                     type="button"
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => setSelectedTime(time)}
+                    disabled={isBooked}
+                    whileHover={!isBooked ? { scale: 1.02 } : undefined}
+                    whileTap={!isBooked ? { scale: 0.98 } : undefined}
+                    onClick={() => !isBooked && setSelectedTime(time)}
                     className={`py-3 px-4 rounded-lg border text-sm font-medium transition-all ${
-                      isSelected
+                      isBooked
+                        ? 'bg-gray-800/50 border-gray-600/50 text-gray-500 cursor-not-allowed opacity-75'
+                        : isSelected
                         ? 'bg-pink-500/20 border-pink-500/50 text-white'
                         : 'bg-black/50 border-pink-500/20 text-gray-300 hover:border-pink-500/40'
                     }`}
                   >
-                    {time}
+                    <span className="block">{time}</span>
+                    {isBooked && (
+                      <span className="block text-xs mt-0.5 text-gray-500 font-normal">Booked</span>
+                    )}
                   </motion.button>
                 );
               })}

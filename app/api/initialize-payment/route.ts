@@ -90,6 +90,24 @@ export async function POST(request: Request) {
         );
       }
 
+      // If a specific time slot is selected, check it's not already booked
+      if (metadata?.time) {
+        const existingAtTime = await AppointmentModel.countDocuments({
+          date: {
+            $gte: new Date(new Date(selectedDate).setHours(0, 0, 0, 0)),
+            $lte: new Date(new Date(selectedDate).setHours(23, 59, 59, 999)),
+          },
+          time: metadata.time,
+          status: { $ne: 'cancelled' },
+        });
+        if (existingAtTime > 0) {
+          return NextResponse.json(
+            { error: 'This time slot has already been booked' },
+            { status: 400 }
+          );
+        }
+      }
+
       // Total: from metadata (new flow) or amount (legacy). Backwards compatible.
       const totalAmount = metadata?.totalAmount != null ? Number(metadata.totalAmount) : amount;
 
