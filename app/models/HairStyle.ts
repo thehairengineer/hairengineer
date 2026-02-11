@@ -1,5 +1,9 @@
 import mongoose from 'mongoose';
 
+if (mongoose.models.HairStyle) {
+  delete mongoose.models.HairStyle;
+}
+
 const HairStyleSchema = new mongoose.Schema({
   category: {
     type: String,
@@ -17,6 +21,40 @@ const HairStyleSchema = new mongoose.Schema({
   price: {
     type: Number,
     required: false,
+    default: 0,
+  },
+  priceVariations: [{
+    name: { type: String, required: true },
+    price: { type: Number, required: true },
+  }],
+  variationLabel: {
+    type: String,
+    default: 'Select Length',
+  },
+  description: {
+    type: String,
+    default: '',
+  },
+  imageUrl: {
+    type: String,
+    default: '',
+  },
+  imagePublicId: {
+    type: String,
+    default: '',
+  },
+  duration: {
+    type: String,
+    default: '',
+  },
+  isTrending: {
+    type: Boolean,
+    default: false,
+  },
+  imagePosition: {
+    type: String,
+    enum: ['top', 'center', 'bottom'],
+    default: 'top',
   },
   isActive: {
     type: Boolean,
@@ -26,4 +64,4 @@ const HairStyleSchema = new mongoose.Schema({
   timestamps: true,
 });
 
-export default mongoose.models.HairStyle || mongoose.model('HairStyle', HairStyleSchema); 
+export default mongoose.model('HairStyle', HairStyleSchema); 

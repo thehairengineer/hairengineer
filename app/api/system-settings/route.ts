@@ -63,7 +63,11 @@ export async function POST(request: Request) {
     if (data.defaultPrice !== undefined && data.defaultPrice >= 0) {
       settings.defaultPrice = data.defaultPrice;
     }
-    
+
+    if (data.depositPercentage !== undefined && data.depositPercentage >= 0 && data.depositPercentage <= 100) {
+      settings.depositPercentage = data.depositPercentage;
+    }
+
     // Save updated settings
     await settings.save();
     

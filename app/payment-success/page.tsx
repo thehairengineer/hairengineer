@@ -8,7 +8,7 @@ import { CheckCircle, XCircle } from 'lucide-react'
 // Simple loading spinner component
 const LoadingSpinner = () => (
   <div className="flex justify-center items-center py-8">
-    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-300"></div>
+    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-pink-500"></div>
   </div>
 )
 
@@ -148,11 +148,11 @@ function PaymentSuccessContent() {
 
   if (isLoading && !paymentVerified) {
     return (
-      <div className="min-h-screen py-10 px-4 flex items-center justify-center bg-gradient-to-b from-black to-gray-900">
-        <div className="max-w-md w-full p-6 bg-gradient-to-b from-gray-900 to-gray-950 rounded-lg shadow-xl border border-gray-800">
-          <h1 className="text-2xl font-medium text-center mb-6 font-['Noto_Serif_Display']">Verifying Payment</h1>
+      <div className="min-h-screen py-10 px-4 flex items-center justify-center bg-black">
+        <div className="max-w-md w-full p-6 bg-black/60 rounded-lg shadow-xl border border-pink-500/20">
+          <h1 className="text-2xl font-medium text-center mb-6 font-['Noto_Serif_Display'] text-white">Verifying Payment</h1>
           <LoadingSpinner />
-          <p className="text-center text-gray-400">Please wait while we confirm your payment...</p>
+          <p className="text-center text-pink-300/80">Please wait while we confirm your payment...</p>
           {error && <p className="text-amber-400 text-center mt-4">{error}</p>}
         </div>
       </div>
@@ -161,17 +161,17 @@ function PaymentSuccessContent() {
 
   if (error && !paymentVerified) {
     return (
-      <div className="min-h-screen py-10 px-4 flex items-center justify-center bg-gradient-to-b from-black to-gray-900">
-        <div className="max-w-md w-full p-6 bg-gradient-to-b from-gray-900 to-gray-950 rounded-lg shadow-xl border border-gray-800">
+      <div className="min-h-screen py-10 px-4 flex items-center justify-center bg-black">
+        <div className="max-w-md w-full p-6 bg-black/60 rounded-lg shadow-xl border border-pink-500/20">
           <div className="text-center mb-6">
             <XCircle className="h-16 w-16 text-red-500 mx-auto mb-4" />
-            <h1 className="text-2xl font-medium font-['Noto_Serif_Display']">Payment Verification Failed</h1>
+            <h1 className="text-2xl font-medium font-['Noto_Serif_Display'] text-white">Payment Verification Failed</h1>
           </div>
           <p className="text-center text-red-400 mb-6">{error}</p>
           <div className="flex justify-center">
             <a 
               href="/"
-              className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-md transition-colors"
+              className="px-4 py-2 bg-black/60 border border-pink-500/30 hover:bg-pink-500/20 text-white rounded-md transition-colors"
             >
               Return to Homepage
             </a>
@@ -183,34 +183,34 @@ function PaymentSuccessContent() {
 
   // Payment verified successfully
   return (
-    <div className="min-h-screen py-10 px-4 flex items-center justify-center bg-gradient-to-b from-black to-gray-900">
-      <div className="max-w-md w-full p-6 bg-gradient-to-b from-gray-900 to-gray-950 rounded-lg shadow-xl border border-gray-800">
+    <div className="min-h-screen py-10 px-4 flex items-center justify-center bg-black">
+      <div className="max-w-md w-full p-6 bg-black/60 rounded-lg shadow-xl border border-pink-500/20">
         <div className="text-center mb-6">
-          <CheckCircle className="h-16 w-16 text-green-500 mx-auto mb-4" />
-          <h1 className="text-2xl font-medium font-['Noto_Serif_Display']">Payment Successful!</h1>
+          <CheckCircle className="h-16 w-16 text-pink-500 mx-auto mb-4" />
+          <h1 className="text-2xl font-medium font-['Noto_Serif_Display'] text-white">Payment Successful!</h1>
         </div>
         
-        <div className="bg-gray-800 bg-opacity-50 p-4 rounded-md mb-6">
-          <p className="text-gray-300 text-center text-sm mb-4">
+        <div className="bg-pink-500/10 p-4 rounded-md mb-6 border border-pink-500/20">
+          <p className="text-pink-300/90 text-center text-sm mb-4">
             Your payment has been confirmed and your appointment is now booked.
           </p>
           
-          <div className="text-sm border-t border-gray-700 pt-4 mt-4">
-            <p>Reference: {reference}</p>
+          <div className="text-sm border-t border-pink-500/20 pt-4 mt-4 text-white">
+            <p>Reference: <span className="text-pink-300/90">{reference}</span></p>
             {paymentDetails && paymentDetails.amount && (
               <p>Amount: ${paymentDetails.amount}</p>
             )}
-            <p className="mt-2 text-xs italic">This window will close automatically in a few seconds.</p>
+            <p className="mt-2 text-xs italic text-pink-300/70">This window will close automatically in a few seconds.</p>
           </div>
         </div>
         
         {/* WhatsApp Button Section */}
-        <div className="bg-gradient-to-r from-green-500/20 to-green-600/20 border border-green-500/40 rounded-lg p-4 mb-6">
+        <div className="bg-pink-500/10 border border-pink-500/30 rounded-lg p-4 mb-6">
           <div className="text-center mb-3">
-            <h3 className="font-['Noto_Serif_Display'] text-lg font-bold text-green-300 mb-2">
+            <h3 className="font-['Noto_Serif_Display'] text-lg font-bold text-pink-300 mb-2">
               🌸 Thank You for Choosing Us!
             </h3>
-            <p className="text-sm text-gray-300">
+            <p className="text-sm text-pink-300/80">
               Ready to share your inspiration? Tap below to send us your reference photos and style preferences!
             </p>
           </div>
@@ -219,8 +219,7 @@ function PaymentSuccessContent() {
             href="https://wa.me/233556009078?text=Hi%20there!%20🌸%20Thank%20you%20for%20confirming%20my%20appointment!%20I%27d%20love%20to%20share%20my%20inspiration%20photos%20and%20discuss%20my%20style%20preferences.%20Here%27s%20my%20booking%20reference:%20"
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full px-6 py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg hover:from-green-700 hover:to-green-800 
-                     transition-all duration-200 font-medium font-['Noto_Serif_Display'] shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
+            className="w-full px-6 py-3 bg-pink-500 hover:bg-pink-600 text-white rounded-lg transition-all duration-200 font-medium font-['Noto_Serif_Display'] shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" className="text-white">
               <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893A11.821 11.821 0 0020.885 3.488"/>
@@ -232,7 +231,7 @@ function PaymentSuccessContent() {
         <div className="flex justify-center">
           <a 
             href="/"
-            className="px-4 py-2 bg-green-700 hover:bg-green-600 text-white rounded-md transition-colors"
+            className="px-4 py-2 bg-pink-500 hover:bg-pink-600 text-white rounded-md transition-colors"
           >
             Return to Homepage
           </a>
@@ -245,7 +244,7 @@ function PaymentSuccessContent() {
 // Export the main component with Suspense boundary
 export default function PaymentSuccessPage() {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-black"><LoadingSpinner /></div>}>
       <PaymentSuccessContent />
     </Suspense>
   )

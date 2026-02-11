@@ -1,6 +1,7 @@
 'use client'
 
-import { X } from 'lucide-react'
+import Image from 'next/image'
+import { X, ImageIcon } from 'lucide-react'
 import { formatAmount, formatDate } from '@/app/lib/utils'
 
 interface Appointment {
@@ -9,7 +10,9 @@ interface Appointment {
   snapchat: string
   whatsapp: string
   service: string
+  serviceCategory?: string
   date: string
+  time?: string
   status: string
   phone: string
   preferredLength: string
@@ -17,12 +20,15 @@ interface Appointment {
   totalAmount: number
   amountPaid: number
   paymentStatus: 'unpaid' | 'partial' | 'full'
+  addOns?: Array<{ name: string; price: number }>
+  selectedVariation?: string
   paymentHistory: Array<{
     amount: number
     date: string
     method: string
     note?: string
   }>
+  inspoImageUrl?: string
   createdAt?: string
   updatedAt?: string
 }
@@ -83,11 +89,33 @@ export default function ClientDetailsModal({ appointment, isOpen, onClose, forma
               <div>
                 <span className="text-gray-400 text-xs block">Service</span>
                 <span className="text-white font-medium">{formatServiceName(appointment.service)}</span>
+                {appointment.selectedVariation && (
+                  <span className="text-pink-300/90 text-xs sm:text-sm block mt-0.5">Length: {appointment.selectedVariation}</span>
+                )}
               </div>
               <div>
                 <span className="text-gray-400 text-xs block">Date</span>
                 <span className="text-white">{formatDate(appointment.date)}</span>
               </div>
+              {appointment.time && (
+                <div>
+                  <span className="text-gray-400 text-xs block">Time</span>
+                  <span className="text-white">{appointment.time}</span>
+                </div>
+              )}
+              {Array.isArray(appointment.addOns) && appointment.addOns.length > 0 && (
+                <div className="col-span-full">
+                  <span className="text-gray-400 text-xs block">Add-ons</span>
+                  <ul className="mt-1 space-y-1">
+                    {appointment.addOns.map((addon, i) => (
+                      <li key={i} className="text-white text-sm flex justify-between">
+                        <span>{addon.name}</span>
+                        <span className="text-gray-400">GHS {formatAmount(addon.price)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <div>
                 <span className="text-gray-400 text-xs block">Status</span>
                 <span className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${
@@ -178,6 +206,30 @@ export default function ClientDetailsModal({ appointment, isOpen, onClose, forma
               )}
             </div>
           </div>
+
+          {/* Inspiration Photo - only when customer uploaded one */}
+          {appointment.inspoImageUrl && (
+            <div className="space-y-2">
+              <h3 className="text-pink-400 text-xs sm:text-sm uppercase tracking-wider font-medium flex items-center gap-2">
+                <ImageIcon className="w-4 h-4" />
+                Inspiration Photo
+              </h3>
+              <div className="bg-gray-900/50 p-3 sm:p-4 rounded-lg border border-gray-800 overflow-hidden">
+                <a href={appointment.inspoImageUrl} target="_blank" rel="noopener noreferrer" className="block">
+                  <div className="relative aspect-[4/5] w-full max-w-[200px] mx-auto rounded-lg overflow-hidden border border-pink-500/20">
+                    <Image
+                      src={appointment.inspoImageUrl}
+                      alt="Customer inspiration"
+                      fill
+                      className="object-cover"
+                      sizes="200px"
+                    />
+                  </div>
+                </a>
+                <p className="text-gray-400 text-xs mt-2 text-center">Click to open full size</p>
+              </div>
+            </div>
+          )}
         </div>
         
         <div className="mt-4 sm:mt-6 flex justify-end">

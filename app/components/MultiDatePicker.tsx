@@ -110,7 +110,7 @@ export default function MultiDatePicker({
           <label className="text-sm">Max appointments per date:</label>
           <input
             type="number"
-            className="w-16 px-2 py-1 rounded border dark:bg-gray-700 dark:border-gray-600"
+            className="w-16 px-2 py-1 rounded border bg-black border-pink-500/20 text-white dark:bg-gray-700 dark:border-gray-600"
             value={maxAppointments}
             onChange={e => setMaxAppointments(parseInt(e.target.value) || 1)}
             min="1"

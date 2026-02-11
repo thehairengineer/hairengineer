@@ -1,12 +1,27 @@
-import { useState, useEffect } from 'react'
-import { Plus, Edit, Trash2, Check, X, Sparkles, RefreshCw, Layers, PlusCircle } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { Plus, Edit, Trash2, Check, X, Sparkles, RefreshCw, Layers, PlusCircle, Search, ChevronDown } from 'lucide-react'
 import { motion } from 'framer-motion'
+import ImageUpload from './ImageUpload'
+
+interface PriceVariation {
+  name: string
+  price: number
+}
 
 interface HairStyle {
   _id: string
   category: string
   name: string
   value: string
+  price?: number
+  priceVariations?: PriceVariation[]
+  variationLabel?: string
+  description?: string
+  imageUrl?: string
+  imagePublicId?: string
+  duration?: string
+  isTrending?: boolean
+  imagePosition?: 'top' | 'center' | 'bottom'
   isActive: boolean
 }
 
@@ -14,6 +29,9 @@ interface ServiceCategory {
   _id: string
   name: string
   description: string
+  imageUrl?: string
+  imagePublicId?: string
+  imagePosition?: 'top' | 'center' | 'bottom'
   isActive: boolean
   order: number
   createdAt?: string
@@ -31,8 +49,20 @@ export default function HairStylesManager() {
     category: '',
     name: '',
     value: '',
+    price: 0,
+    priceVariations: [] as PriceVariation[],
+    variationLabel: 'Select Length',
+    description: '',
+    imageUrl: '',
+    imagePublicId: '',
+    duration: '',
+    isTrending: false,
+    imagePosition: 'top' as 'top' | 'center' | 'bottom',
     isActive: true
   })
+
+  const [useVariations, setUseVariations] = useState(false)
+  const [editUseVariations, setEditUseVariations] = useState(false)
   
   const [editingStyle, setEditingStyle] = useState<HairStyle | null>(null)
   const [seedingStatus, setSeedingStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
@@ -42,15 +72,23 @@ export default function HairStylesManager() {
   const [newCategory, setNewCategory] = useState({
     name: '',
     description: '',
+    imageUrl: '',
+    imagePublicId: '',
+    imagePosition: 'top' as 'top' | 'center' | 'bottom',
     isActive: true
   })
   const [editingCategory, setEditingCategory] = useState<ServiceCategory | null>(null)
+  const [categoryFormDirty, setCategoryFormDirty] = useState(false)
   
   // Add this new state to the component after other state declarations
   const [deletingStyle, setDeletingStyle] = useState<string | null>(null)
   
   // Add a state variable to track which category is being deleted
   const [deletingCategory, setDeletingCategory] = useState<string | null>(null)
+  const [styleSearchQuery, setStyleSearchQuery] = useState('')
+  const editFormRef = useRef<HTMLDivElement>(null)
+  const categoryEditFormRef = useRef<HTMLDivElement>(null)
+  const initialEditingStyleRef = useRef<HairStyle | null>(null)
   
   // Get categories for dropdown - ensure categories is an array before filtering
   const categoryOptions = Array.isArray(categories) 
@@ -141,6 +179,9 @@ export default function HairStylesManager() {
       setNewCategory({
         name: '',
         description: '',
+        imageUrl: '',
+        imagePublicId: '',
+        imagePosition: 'top',
         isActive: true
       });
     } catch (error) {
@@ -183,6 +224,7 @@ export default function HairStylesManager() {
       await fetchCategories();
       setSuccess('Category updated successfully');
       setEditingCategory(null);
+      setCategoryFormDirty(false);
     } catch (error) {
       if (error instanceof Error) {
         setError(error.message);
@@ -393,6 +435,15 @@ export default function HairStylesManager() {
         category: '',
         name: '',
         value: '',
+        price: 0,
+        priceVariations: [],
+        variationLabel: 'Select Length',
+        description: '',
+        imageUrl: '',
+        imagePublicId: '',
+        duration: '',
+        isTrending: false,
+        imagePosition: 'top',
         isActive: true
       })
     } catch (error) {
@@ -562,32 +613,113 @@ export default function HairStylesManager() {
     }
   };
 
-  // Ensure hairStyles is an array before using reduce
-  const groupedStyles = Array.isArray(hairStyles) 
-    ? hairStyles.reduce((acc, style) => {
-        if (!acc[style.category]) {
-          acc[style.category] = []
-        }
-        acc[style.category].push(style)
-        return acc
-      }, {} as Record<string, HairStyle[]>)
-    : {} as Record<string, HairStyle[]>
+  // Filter styles by search (like idohairstudios)
+  const filteredStyles = Array.isArray(hairStyles)
+    ? hairStyles.filter((style) => {
+        if (!styleSearchQuery.trim()) return true
+        const q = styleSearchQuery.toLowerCase()
+        return (
+          style.name.toLowerCase().includes(q) ||
+          (style.category && style.category.toLowerCase().includes(q)) ||
+          (style.value && style.value.toLowerCase().includes(q))
+        )
+      })
+    : []
+  const groupedStyles = filteredStyles.reduce((acc, style) => {
+    if (!acc[style.category]) acc[style.category] = []
+    acc[style.category].push(style)
+    return acc
+  }, {} as Record<string, HairStyle[]>)
+
+  // Scroll edit form into view when user clicks Edit (style)
+  useEffect(() => {
+    if (editingStyle && editFormRef.current) {
+      const t = setTimeout(() => {
+        editFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 100)
+      return () => clearTimeout(t)
+    }
+  }, [editingStyle?._id])
+
+  // Scroll category edit form into view when user clicks Edit on a category
+  useEffect(() => {
+    if (editingCategory && categoryEditFormRef.current) {
+      const t = setTimeout(() => {
+        categoryEditFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 100)
+      return () => clearTimeout(t)
+    }
+  }, [editingCategory?._id])
+
+  // Clear style initial snapshot when closing style edit
+  useEffect(() => {
+    if (!editingStyle) initialEditingStyleRef.current = null
+  }, [editingStyle])
+
+  // Deep compare style for dirty check (only prompt when user actually changed something)
+  const styleFormEquals = (a: HairStyle, b: HairStyle) =>
+    a._id === b._id &&
+    a.category === b.category &&
+    a.name === b.name &&
+    a.value === b.value &&
+    (a.price ?? 0) === (b.price ?? 0) &&
+    (a.variationLabel ?? '') === (b.variationLabel ?? '') &&
+    (a.description ?? '') === (b.description ?? '') &&
+    (a.imageUrl ?? '') === (b.imageUrl ?? '') &&
+    (a.imagePublicId ?? '') === (b.imagePublicId ?? '') &&
+    (a.duration ?? '') === (b.duration ?? '') &&
+    (a.isTrending ?? false) === (b.isTrending ?? false) &&
+    (a.imagePosition ?? 'top') === (b.imagePosition ?? 'top') &&
+    (a.isActive ?? true) === (b.isActive ?? true) &&
+    JSON.stringify(a.priceVariations || []) === JSON.stringify(b.priceVariations || [])
+
+  const hasStyleFormDirty = !!(
+    editingStyle &&
+    initialEditingStyleRef.current &&
+    !styleFormEquals(editingStyle, initialEditingStyleRef.current)
+  )
+  const hasCategoryFormDirty = !!editingCategory && categoryFormDirty
+  const hasUnsavedChanges = hasStyleFormDirty || hasCategoryFormDirty
+
+  const confirmLeave = (action: () => void) => {
+    if (!hasUnsavedChanges) {
+      action()
+      return
+    }
+    if (window.confirm('Please save your changes before leaving.')) {
+      action()
+    }
+  }
+
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasUnsavedChanges) {
+        e.preventDefault()
+      }
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [hasUnsavedChanges])
 
   // Add this new component inside the HairStylesManager function
-  const CategoryManager = () => {
+  const CategoryManager = ({ categoryEditFormRef, onConfirmLeave, onCategoryFormDirty }: { categoryEditFormRef?: React.RefObject<HTMLDivElement | null>; onConfirmLeave: (action: () => void) => void; onCategoryFormDirty?: (dirty: boolean) => void }) => {
     // Create local state for the form fields to prevent focus loss
     const [localCategoryName, setLocalCategoryName] = useState(newCategory.name);
     const [localCategoryDescription, setLocalCategoryDescription] = useState(newCategory.description);
+    const [localCategoryImageUrl, setLocalCategoryImageUrl] = useState(newCategory.imageUrl || '');
+    const [localCategoryImagePosition, setLocalCategoryImagePosition] = useState<'top' | 'center' | 'bottom'>(newCategory.imagePosition || 'top');
     
     // For editing
     const [localEditName, setLocalEditName] = useState('');
     const [localEditDescription, setLocalEditDescription] = useState('');
+    const [localEditImagePosition, setLocalEditImagePosition] = useState<'top' | 'center' | 'bottom'>('top');
     
     // Set local state when editing category changes
     useEffect(() => {
       if (editingCategory) {
         setLocalEditName(editingCategory.name);
         setLocalEditDescription(editingCategory.description);
+        setLocalEditImagePosition(editingCategory.imagePosition || 'top');
       }
     }, [editingCategory]);
     
@@ -599,14 +731,20 @@ export default function HairStylesManager() {
       setNewCategory({
         ...newCategory,
         name: localCategoryName,
-        description: localCategoryDescription
+        description: localCategoryDescription,
+        imageUrl: newCategory.imageUrl || '',
+        imagePublicId: newCategory.imagePublicId || '',
+        imagePosition: localCategoryImagePosition
       });
       
       // Use the updated values directly for submission
       const updatedCategory = {
         ...newCategory,
         name: localCategoryName,
-        description: localCategoryDescription
+        description: localCategoryDescription,
+        imageUrl: newCategory.imageUrl || '',
+        imagePublicId: newCategory.imagePublicId || '',
+        imagePosition: localCategoryImagePosition
       };
       
       try {
@@ -633,9 +771,14 @@ export default function HairStylesManager() {
           // Reset local and parent state
           setLocalCategoryName('');
           setLocalCategoryDescription('');
+          setLocalCategoryImageUrl('');
+          setLocalCategoryImagePosition('top');
           setNewCategory({
             name: '',
             description: '',
+            imageUrl: '',
+            imagePublicId: '',
+            imagePosition: 'top',
             isActive: true
           });
         })
@@ -670,7 +813,10 @@ export default function HairStylesManager() {
       const updatedCategory = {
         ...editingCategory,
         name: localEditName,
-        description: localEditDescription
+        description: localEditDescription,
+        imageUrl: editingCategory.imageUrl ?? '',
+        imagePublicId: editingCategory.imagePublicId ?? '',
+        imagePosition: localEditImagePosition
       };
       
       try {
@@ -695,6 +841,7 @@ export default function HairStylesManager() {
         .then(() => {
           setSuccess('Category updated successfully');
           setEditingCategory(null);
+          setCategoryFormDirty(false);
         })
         .catch(error => {
           if (error instanceof Error) {
@@ -723,10 +870,7 @@ export default function HairStylesManager() {
         <div className="flex justify-between items-center">
           <h3 className="text-sm font-['Noto_Serif_Display'] text-white">Manage Service Categories</h3>
           <button
-            onClick={() => {
-              setEditingCategory(null);
-              setShowCategoryManager(false);
-            }}
+            onClick={() => onConfirmLeave(() => { setEditingCategory(null); setCategoryFormDirty(false); setShowCategoryManager(false); })}
             className="text-gray-400 hover:text-white"
           >
             <X size={18} />
@@ -734,7 +878,25 @@ export default function HairStylesManager() {
         </div>
         
         {editingCategory ? (
-          <div className="space-y-4">
+          <div ref={categoryEditFormRef as React.RefObject<HTMLDivElement>} className="space-y-4">
+            <div className="sticky top-0 z-20 -mx-4 -mt-4 px-4 pt-4 pb-3 mb-4 bg-gradient-to-b from-pink-500/30 to-transparent border-b border-pink-500/30 rounded-t-lg">
+              <p className="text-pink-200 text-sm font-medium flex items-center gap-2">
+                <Edit size={18} />
+                Editing: <span className="text-white">{editingCategory.name}</span>
+              </p>
+              <p className="text-gray-400 text-xs mt-1 flex items-center gap-1">
+                <ChevronDown size={14} />
+                Scroll down to change details, then click Update Category at the bottom.
+              </p>
+              <button
+                type="button"
+                onClick={() => onConfirmLeave(() => { setEditingCategory(null); setCategoryFormDirty(false); })}
+                className="absolute top-4 right-4 p-1.5 rounded-full text-gray-400 hover:text-white hover:bg-white/10"
+                title="Cancel editing"
+              >
+                <X size={18} />
+              </button>
+            </div>
             <h4 className="text-xs text-gray-400 uppercase tracking-wider">Edit Category</h4>
             <form onSubmit={handleSubmitEditCategory} className="space-y-3">
               <div>
@@ -742,7 +904,7 @@ export default function HairStylesManager() {
                 <input
                   type="text"
                   value={localEditName}
-                  onChange={(e) => setLocalEditName(e.target.value)}
+                  onChange={(e) => { setLocalEditName(e.target.value); onCategoryFormDirty?.(true); }}
                   className="hair-style-input"
                   required
                   autoComplete="off"
@@ -753,7 +915,7 @@ export default function HairStylesManager() {
                 <input
                   type="text"
                   value={localEditDescription}
-                  onChange={(e) => setLocalEditDescription(e.target.value)}
+                  onChange={(e) => { setLocalEditDescription(e.target.value); onCategoryFormDirty?.(true); }}
                   className="hair-style-input"
                   autoComplete="off"
                 />
@@ -762,15 +924,34 @@ export default function HairStylesManager() {
                 <input
                   type="checkbox"
                   checked={editingCategory.isActive}
-                  onChange={handleEditCategoryActiveChange}
+                  onChange={(e) => { handleEditCategoryActiveChange(e); onCategoryFormDirty?.(true); }}
                   className="mr-2 h-5 w-5 text-pink-600 bg-black/60 border-gray-700 rounded focus:ring-pink-500/30"
                 />
                 <span className="text-gray-300 text-sm">Active</span>
               </div>
+              <div>
+                <label className="lash-label">Image Position</label>
+                <select
+                  value={localEditImagePosition}
+                  onChange={(e) => { setLocalEditImagePosition(e.target.value as 'top' | 'center' | 'bottom'); onCategoryFormDirty?.(true); }}
+                  className="hair-style-input"
+                >
+                  <option value="top">Top</option>
+                  <option value="center">Center</option>
+                  <option value="bottom">Bottom</option>
+                </select>
+              </div>
+              <ImageUpload
+                imageUrl={editingCategory.imageUrl || ''}
+                onUpload={(url, publicId) => { setEditingCategory({ ...editingCategory, imageUrl: url, imagePublicId: publicId }); onCategoryFormDirty?.(true); }}
+                onRemove={() => { setEditingCategory({ ...editingCategory, imageUrl: '', imagePublicId: '' }); onCategoryFormDirty?.(true); }}
+                folder="categories"
+                label="Category Cover Photo"
+              />
               <div className="flex justify-end gap-2">
           <button
                   type="button"
-                  onClick={() => setEditingCategory(null)}
+                  onClick={() => onConfirmLeave(() => { setEditingCategory(null); setCategoryFormDirty(false); })}
                   className="px-3 py-1.5 text-gray-400 hover:text-white text-sm"
                 >
                   Cancel
@@ -822,6 +1003,31 @@ export default function HairStylesManager() {
                 />
                 <span className="text-gray-300 text-sm">Active</span>
               </div>
+              <div>
+                <label className="lash-label">Image Position</label>
+                <select
+                  value={localCategoryImagePosition}
+                  onChange={(e) => setLocalCategoryImagePosition(e.target.value as 'top' | 'center' | 'bottom')}
+                  className="hair-style-input"
+                >
+                  <option value="top">Top</option>
+                  <option value="center">Center</option>
+                  <option value="bottom">Bottom</option>
+                </select>
+              </div>
+              <ImageUpload
+                imageUrl={localCategoryImageUrl}
+                onUpload={(url, publicId) => {
+                  setLocalCategoryImageUrl(url);
+                  setNewCategory({ ...newCategory, imageUrl: url, imagePublicId: publicId });
+                }}
+                onRemove={() => {
+                  setLocalCategoryImageUrl('');
+                  setNewCategory({ ...newCategory, imageUrl: '', imagePublicId: '' });
+                }}
+                folder="categories"
+                label="Category Cover Photo"
+              />
               <div className="flex justify-end">
                 <button
                   type="submit"
@@ -866,7 +1072,7 @@ export default function HairStylesManager() {
                   </div>
                   <div className="flex gap-2">
                     <button
-                      onClick={() => setEditingCategory(category)}
+                      onClick={() => onConfirmLeave(() => { setEditingCategory(category); setCategoryFormDirty(false); })}
                       className="p-1 rounded-full text-blue-400 hover:bg-blue-500/10"
                       disabled={deletingCategory === category._id}
                     >
@@ -894,12 +1100,12 @@ export default function HairStylesManager() {
   };
 
   return (
-    <div className="bg-black/40 backdrop-blur-sm rounded-lg border border-gray-800 p-4 space-y-4 max-h-[calc(100vh-180px)] overflow-auto">
-      <div className="flex justify-between items-center">
+    <div className="bg-black/40 backdrop-blur-sm rounded-lg border border-gray-800 p-4 flex flex-col flex-1 min-h-0 w-full">
+      <div className="flex justify-between items-center flex-shrink-0">
         <h2 className="text-lg font-['Noto_Serif_Display'] text-white">Hair Styles Manager</h2>
         <div className="flex gap-2">
           <button
-            onClick={() => setShowCategoryManager(true)}
+            onClick={() => confirmLeave(() => setShowCategoryManager(true))}
             className="px-2 py-1 text-xs bg-pink-500/20 text-pink-200 rounded hover:bg-pink-500/30 flex items-center gap-1 transition"
           >
             <Layers size={12} />
@@ -924,17 +1130,37 @@ export default function HairStylesManager() {
       )}
       
       {success && (
-        <div className="p-3 bg-green-900/30 border border-green-700/50 text-green-200 rounded-lg text-sm">
+        <div className="p-3 bg-green-900/30 border border-green-700/50 text-green-200 rounded-lg text-sm flex-shrink-0">
           {success}
         </div>
       )}
       
       {showCategoryManager ? (
-        <CategoryManager />
+        <div className="flex-1 min-h-0 overflow-auto">
+          <CategoryManager categoryEditFormRef={categoryEditFormRef} onConfirmLeave={confirmLeave} onCategoryFormDirty={setCategoryFormDirty} />
+        </div>
       ) : (
         <>
       {editingStyle ? (
-            <div className="bg-black/40 backdrop-blur-sm rounded-lg border border-gray-800 p-4">
+            <div ref={editFormRef} className="flex-1 min-h-0 overflow-auto bg-black/40 backdrop-blur-sm rounded-lg border border-gray-800 p-4">
+              <div className="sticky top-0 z-20 -mx-4 -mt-4 px-4 pt-4 pb-3 mb-4 bg-gradient-to-b from-pink-500/30 to-transparent border-b border-pink-500/30 rounded-t-lg">
+                <p className="text-pink-200 text-sm font-medium flex items-center gap-2">
+                  <Edit size={18} />
+                  Editing: <span className="text-white">{editingStyle.name}</span>
+                </p>
+                <p className="text-gray-400 text-xs mt-1 flex items-center gap-1">
+                  <ChevronDown size={14} />
+                  Scroll down to change details, then click Save Changes at the bottom.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => confirmLeave(() => setEditingStyle(null))}
+                  className="absolute top-4 right-4 p-1.5 rounded-full text-gray-400 hover:text-white hover:bg-white/10"
+                  title="Cancel editing"
+                >
+                  <X size={18} />
+                </button>
+              </div>
               <h3 className="text-sm font-['Noto_Serif_Display'] text-white mb-3">Edit Hair Style</h3>
           <form onSubmit={handleUpdateStyle} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -986,8 +1212,143 @@ export default function HairStylesManager() {
                       className="hair-style-input bg-black/60"
                 />
               </div>
+
+              <div className="md:col-span-2 bg-black/30 rounded-lg p-4 border border-gray-800">
+                <label className="lash-label mb-3 block">Pricing</label>
+                <div className="flex items-center gap-4 mb-4">
+                  <label className="flex items-center cursor-pointer">
+                    <input
+                      type="radio"
+                      checked={!editUseVariations}
+                      onChange={() => {
+                        setEditUseVariations(false);
+                        setEditingStyle(editingStyle ? { ...editingStyle, priceVariations: [] } : null);
+                      }}
+                      className="mr-2 text-pink-500"
+                    />
+                    <span className="text-gray-300 text-sm">Single Price</span>
+                  </label>
+                  <label className="flex items-center cursor-pointer">
+                    <input
+                      type="radio"
+                      checked={editUseVariations}
+                      onChange={() => {
+                        setEditUseVariations(true);
+                        setEditingStyle(editingStyle ? { ...editingStyle, price: 0 } : null);
+                      }}
+                      className="mr-2 text-pink-500"
+                    />
+                    <span className="text-gray-300 text-sm">Multiple Variations</span>
+                  </label>
+                </div>
+                {!editUseVariations ? (
+                  <div>
+                    <label className="lash-label">Price (GH₵)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={editingStyle.price ?? 0}
+                      onChange={(e) => setEditingStyle({ ...editingStyle, price: parseFloat(e.target.value) || 0 })}
+                      className="hair-style-input"
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div>
+                      <label className="lash-label">Variation Label</label>
+                      <select
+                        value={editingStyle.variationLabel || 'Select Length'}
+                        onChange={(e) => setEditingStyle({ ...editingStyle, variationLabel: e.target.value })}
+                        className="hair-style-input"
+                      >
+                        <option value="Select Length">Select Length</option>
+                        <option value="Select Length & Rows">Select Length & Rows</option>
+                        <option value="Select Hair and workmanship">Select Hair and workmanship</option>
+                        <option value="Select Size">Select Size</option>
+                        <option value="Select Style Option">Select Style Option</option>
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="lash-label">Variations</label>
+                      {(editingStyle.priceVariations || []).map((variation, index) => (
+                        <div key={index} className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={variation.name}
+                            onChange={(e) => {
+                              const updated = [...(editingStyle.priceVariations || [])];
+                              updated[index] = { ...variation, name: e.target.value };
+                              setEditingStyle({ ...editingStyle, priceVariations: updated });
+                            }}
+                            className="hair-style-input flex-1"
+                            placeholder="e.g. Shoulder, Midback"
+                          />
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            value={variation.price}
+                            onChange={(e) => {
+                              const updated = [...(editingStyle.priceVariations || [])];
+                              updated[index] = { ...variation, price: parseFloat(e.target.value) || 0 };
+                              setEditingStyle({ ...editingStyle, priceVariations: updated });
+                            }}
+                            className="hair-style-input w-24"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = (editingStyle.priceVariations || []).filter((_, i) => i !== index);
+                              setEditingStyle({ ...editingStyle, priceVariations: updated });
+                            }}
+                            className="p-2 text-red-400 hover:bg-red-500/10 rounded"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => setEditingStyle({
+                          ...editingStyle,
+                          priceVariations: [...(editingStyle.priceVariations || []), { name: '', price: 0 }]
+                        })}
+                        className="flex items-center gap-1 text-sm text-pink-400 hover:text-pink-300 mt-2"
+                      >
+                        <Plus size={16} />
+                        Add Variation
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="lash-label">Duration</label>
+                <input
+                  type="text"
+                  name="duration"
+                  value={editingStyle.duration || ''}
+                  onChange={(e) => setEditingStyle({ ...editingStyle, duration: e.target.value })}
+                  className="hair-style-input"
+                  placeholder="e.g. 3-4 hours"
+                />
+              </div>
+              <div>
+                <label className="lash-label">Image Alignment</label>
+                <select
+                  value={editingStyle.imagePosition || 'top'}
+                  onChange={(e) => setEditingStyle({ ...editingStyle, imagePosition: e.target.value as 'top' | 'center' | 'bottom' })}
+                  className="hair-style-input"
+                >
+                  <option value="top">Top</option>
+                  <option value="center">Center</option>
+                  <option value="bottom">Bottom</option>
+                </select>
+              </div>
               
-                  <div className="flex items-center pt-5">
+                  <div className="flex items-center gap-4 pt-5">
                 <label className="flex items-center">
                   <input
                     type="checkbox"
@@ -998,13 +1359,40 @@ export default function HairStylesManager() {
                   />
                       <span className="text-gray-300 text-sm">Active</span>
                 </label>
+                <label className="flex items-center">
+                  <input
+                    type="checkbox"
+                    checked={editingStyle.isTrending ?? false}
+                    onChange={(e) => setEditingStyle({ ...editingStyle, isTrending: e.target.checked })}
+                    className="mr-2 h-5 w-5 text-pink-600 bg-black/60 border-gray-700 rounded focus:ring-pink-500/30"
+                  />
+                  <span className="text-gray-300 text-sm">Trending</span>
+                </label>
               </div>
             </div>
+
+                <div>
+                  <label className="lash-label">Description</label>
+                  <textarea
+                    value={editingStyle.description || ''}
+                    onChange={(e) => setEditingStyle({ ...editingStyle, description: e.target.value })}
+                    className="hair-style-input resize-none"
+                    rows={2}
+                    placeholder="Brief description..."
+                  />
+                </div>
+                <ImageUpload
+                  imageUrl={editingStyle.imageUrl || ''}
+                  onUpload={(url, publicId) => setEditingStyle({ ...editingStyle, imageUrl: url, imagePublicId: publicId })}
+                  onRemove={() => setEditingStyle({ ...editingStyle, imageUrl: '', imagePublicId: '' })}
+                  folder="hairstyles"
+                  label="Style Image"
+                />
             
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setEditingStyle(null)}
+                onClick={() => confirmLeave(() => setEditingStyle(null))}
                     className="px-3 py-1.5 text-gray-400 hover:text-white text-sm"
               >
                 Cancel
@@ -1021,7 +1409,7 @@ export default function HairStylesManager() {
           </form>
         </div>
       ) : (
-            <div className="bg-black/40 backdrop-blur-sm rounded-lg border border-gray-800 p-4">
+            <div className="flex-1 min-h-0 overflow-auto bg-black/40 backdrop-blur-sm rounded-lg border border-gray-800 p-4">
               <h3 className="text-sm font-['Noto_Serif_Display'] text-white mb-3">Add New Hair Style</h3>
           <form onSubmit={handleAddStyle} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1074,8 +1462,132 @@ export default function HairStylesManager() {
                       className="hair-style-input bg-black/60"
                 />
               </div>
+
+              <div className="md:col-span-2 bg-black/30 rounded-lg p-4 border border-gray-800">
+                <label className="lash-label mb-3 block">Pricing</label>
+                <div className="flex items-center gap-4 mb-4">
+                  <label className="flex items-center cursor-pointer">
+                    <input
+                      type="radio"
+                      checked={!useVariations}
+                      onChange={() => { setUseVariations(false); setNewStyle({ ...newStyle, priceVariations: [] }); }}
+                      className="mr-2 text-pink-500"
+                    />
+                    <span className="text-gray-300 text-sm">Single Price</span>
+                  </label>
+                  <label className="flex items-center cursor-pointer">
+                    <input
+                      type="radio"
+                      checked={useVariations}
+                      onChange={() => { setUseVariations(true); setNewStyle({ ...newStyle, price: 0 }); }}
+                      className="mr-2 text-pink-500"
+                    />
+                    <span className="text-gray-300 text-sm">Multiple Variations</span>
+                  </label>
+                </div>
+                {!useVariations ? (
+                  <div>
+                    <label className="lash-label">Price (GH₵)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={newStyle.price}
+                      onChange={(e) => setNewStyle({ ...newStyle, price: parseFloat(e.target.value) || 0 })}
+                      className="hair-style-input"
+                      placeholder="e.g. 880"
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div>
+                      <label className="lash-label">Variation Label</label>
+                      <select
+                        value={newStyle.variationLabel || 'Select Length'}
+                        onChange={(e) => setNewStyle({ ...newStyle, variationLabel: e.target.value })}
+                        className="hair-style-input"
+                      >
+                        <option value="Select Length">Select Length</option>
+                        <option value="Select Length & Rows">Select Length & Rows</option>
+                        <option value="Select Hair and workmanship">Select Hair and workmanship</option>
+                        <option value="Select Size">Select Size</option>
+                        <option value="Select Style Option">Select Style Option</option>
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="lash-label">Variations</label>
+                      {newStyle.priceVariations.map((variation, index) => (
+                        <div key={index} className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={variation.name}
+                            onChange={(e) => {
+                              const updated = [...newStyle.priceVariations];
+                              updated[index] = { ...variation, name: e.target.value };
+                              setNewStyle({ ...newStyle, priceVariations: updated });
+                            }}
+                            className="hair-style-input flex-1"
+                            placeholder="e.g. Shoulder, Midback"
+                          />
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            value={variation.price}
+                            onChange={(e) => {
+                              const updated = [...newStyle.priceVariations];
+                              updated[index] = { ...variation, price: parseFloat(e.target.value) || 0 };
+                              setNewStyle({ ...newStyle, priceVariations: updated });
+                            }}
+                            className="hair-style-input w-24"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setNewStyle({ ...newStyle, priceVariations: newStyle.priceVariations.filter((_, i) => i !== index) })}
+                            className="p-2 text-red-400 hover:bg-red-500/10 rounded"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => setNewStyle({ ...newStyle, priceVariations: [...newStyle.priceVariations, { name: '', price: 0 }] })}
+                        className="flex items-center gap-1 text-sm text-pink-400 hover:text-pink-300 mt-2"
+                      >
+                        <Plus size={16} />
+                        Add Variation
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="lash-label">Duration</label>
+                <input
+                  type="text"
+                  name="duration"
+                  value={newStyle.duration}
+                  onChange={(e) => setNewStyle({ ...newStyle, duration: e.target.value })}
+                  className="hair-style-input"
+                  placeholder="e.g. 3-4 hours"
+                />
+              </div>
+              <div>
+                <label className="lash-label">Image Alignment</label>
+                <select
+                  value={newStyle.imagePosition || 'top'}
+                  onChange={(e) => setNewStyle({ ...newStyle, imagePosition: e.target.value as 'top' | 'center' | 'bottom' })}
+                  className="hair-style-input"
+                >
+                  <option value="top">Top</option>
+                  <option value="center">Center</option>
+                  <option value="bottom">Bottom</option>
+                </select>
+              </div>
               
-                  <div className="flex items-center pt-5">
+                  <div className="flex items-center gap-4 pt-5">
                 <label className="flex items-center">
                   <input
                     type="checkbox"
@@ -1086,8 +1598,37 @@ export default function HairStylesManager() {
                   />
                       <span className="text-gray-300 text-sm">Active</span>
                 </label>
+                <label className="flex items-center">
+                  <input
+                    type="checkbox"
+                    name="isTrending"
+                    checked={newStyle.isTrending}
+                    onChange={(e) => setNewStyle({ ...newStyle, isTrending: e.target.checked })}
+                    className="mr-2 h-5 w-5 text-pink-600 bg-black/60 border-gray-700 rounded focus:ring-pink-500/30"
+                  />
+                  <span className="text-gray-300 text-sm">Trending</span>
+                </label>
               </div>
             </div>
+
+                <div>
+                  <label className="lash-label">Description</label>
+                  <textarea
+                    name="description"
+                    value={newStyle.description}
+                    onChange={(e) => setNewStyle({ ...newStyle, description: e.target.value })}
+                    className="hair-style-input resize-none"
+                    rows={2}
+                    placeholder="Brief description..."
+                  />
+                </div>
+                <ImageUpload
+                  imageUrl={newStyle.imageUrl}
+                  onUpload={(url, publicId) => setNewStyle({ ...newStyle, imageUrl: url, imagePublicId: publicId })}
+                  onRemove={() => setNewStyle({ ...newStyle, imageUrl: '', imagePublicId: '' })}
+                  folder="hairstyles"
+                  label="Style Image"
+                />
             
             <div className="flex justify-end">
               <button
@@ -1103,18 +1644,43 @@ export default function HairStylesManager() {
         </div>
       )}
       
-          <div className="space-y-4">
+          <div className="flex-1 flex flex-col min-h-0 space-y-4">
             {loading && !showCategoryManager && <p className="text-center text-gray-400 text-sm py-4">Loading...</p>}
         
-            {!loading && Object.keys(groupedStyles).length === 0 && !showCategoryManager && (
+            {!loading && Object.keys(groupedStyles).length === 0 && !showCategoryManager && !styleSearchQuery && (
               <p className="text-center text-gray-400 text-sm py-4">No hair styles found. Add your first style above.</p>
         )}
+            {!loading && styleSearchQuery && Object.keys(groupedStyles).length === 0 && !showCategoryManager && (
+              <p className="text-center text-gray-400 text-sm py-4">No styles match &quot;{styleSearchQuery}&quot;. Try a different search.</p>
+            )}
+
+            {!showCategoryManager && hairStyles.length > 0 && (
+              <div className="flex items-center gap-3 flex-shrink-0">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                  <input
+                    type="text"
+                    placeholder="Search styles by name, category..."
+                    value={styleSearchQuery}
+                    onChange={(e) => setStyleSearchQuery(e.target.value)}
+                    className="w-full px-4 py-2 pl-10 bg-black border border-gray-700 rounded-lg text-white text-sm focus:border-pink-500/50 focus:outline-none"
+                  />
+                  {styleSearchQuery && (
+                    <button type="button" onClick={() => setStyleSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white">
+                      <X size={16} />
+                    </button>
+                  )}
+                </div>
+                <span className="text-gray-500 text-sm whitespace-nowrap">{filteredStyles.length} of {hairStyles.length}</span>
+              </div>
+            )}
         
             {!showCategoryManager && (
-              <div className="h-[500px] overflow-auto border border-gray-800 rounded-lg admin-table-wrapper">
+              <div className="flex-1 min-h-0 overflow-auto border border-gray-800 rounded-lg admin-table-wrapper">
           {Object.entries(groupedStyles).map(([category, styles]) => (
             <div key={category} className="mb-4 last:mb-0">
                     <div className="bg-pink-500/20 px-4 py-2 text-sm font-['Noto_Serif_Display'] text-white sticky top-0 z-10">{category}</div>
+                    <div className="hidden md:block overflow-x-auto">
                     <table className="w-full table-fixed admin-table">
                       <thead>
                         <tr>
@@ -1165,7 +1731,18 @@ export default function HairStylesManager() {
                             {style.isActive ? <Check size={18} /> : <X size={18} />}
                           </button>
                           <button
-                            onClick={() => setEditingStyle(style)}
+                            onClick={() => {
+                              const styleWithDefaults = {
+                                ...style,
+                                priceVariations: style.priceVariations || [],
+                                variationLabel: style.variationLabel || 'Select Length',
+                              };
+                              confirmLeave(() => {
+                                initialEditingStyleRef.current = JSON.parse(JSON.stringify(styleWithDefaults));
+                                setEditingStyle(styleWithDefaults);
+                                setEditUseVariations(styleWithDefaults.priceVariations.length > 0);
+                              });
+                            }}
                                   className="p-1 rounded-full text-blue-400 hover:bg-blue-500/10"
                             title="Edit"
                                   disabled={deletingStyle === style._id}
@@ -1190,6 +1767,54 @@ export default function HairStylesManager() {
                   ))}
                 </tbody>
               </table>
+                    </div>
+                    <div className="md:hidden space-y-3 px-2 py-2">
+                      {styles.map((style) => (
+                        <motion.div
+                          key={style._id}
+                          className="bg-black/40 p-4 rounded-lg border border-gray-800 flex flex-col gap-3"
+                          initial={{ opacity: 1, x: 0 }}
+                          animate={{
+                            opacity: deletingStyle === style._id ? 0.3 : 1,
+                            x: deletingStyle === style._id ? 50 : 0,
+                            backgroundColor: deletingStyle === style._id ? 'rgba(239, 68, 68, 0.1)' : 'transparent',
+                          }}
+                        >
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <h4 className="text-white font-medium text-base">{style.name}</h4>
+                              <p className="text-xs text-gray-500 mt-0.5">{style.value}</p>
+                            </div>
+                            <span className={`inline-flex px-2 py-1 rounded text-xs font-medium ${style.isActive ? 'bg-green-500/20 text-green-300' : 'bg-gray-700/50 text-gray-400'}`}>
+                              {style.isActive ? 'Active' : 'Inactive'}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-2 justify-end">
+                            <button type="button" onClick={() => handleToggleActive(style)} className={`p-1.5 rounded-full ${style.isActive ? 'text-green-400 hover:bg-green-500/10' : 'text-gray-500 hover:bg-gray-700/50'}`} disabled={deletingStyle === style._id}>
+                              {style.isActive ? <Check size={18} /> : <X size={18} />}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const styleWithDefaults = { ...style, priceVariations: style.priceVariations || [], variationLabel: style.variationLabel || 'Select Length' };
+                                confirmLeave(() => {
+                                  initialEditingStyleRef.current = JSON.parse(JSON.stringify(styleWithDefaults));
+                                  setEditingStyle(styleWithDefaults);
+                                  setEditUseVariations(styleWithDefaults.priceVariations.length > 0);
+                                });
+                              }}
+                              className="p-1.5 rounded-full text-blue-400 hover:bg-blue-500/10"
+                              disabled={deletingStyle === style._id}
+                            >
+                              <Edit size={18} />
+                            </button>
+                            <button type="button" onClick={() => handleDeleteStyle(style._id)} className="p-1.5 rounded-full text-red-400 hover:bg-red-500/10" disabled={deletingStyle === style._id}>
+                              {deletingStyle === style._id ? <span className="px-2 text-xs">Deleting...</span> : <Trash2 size={18} />}
+                            </button>
+                          </div>
+                        </motion.div>
+                      ))}
+                    </div>
             </div>
           ))}
         </div>

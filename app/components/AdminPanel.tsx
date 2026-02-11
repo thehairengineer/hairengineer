@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, Suspense, lazy } from 'react'
 import DatePicker from 'react-datepicker'
 import 'react-datepicker/dist/react-datepicker.css'
-import { X, Download as DownloadIcon, Trash2, DollarSign, LogOut as LogOutIcon, Users, Settings, Star, Home, Clock, History, Search, Eye, XCircle } from 'lucide-react'
+import { X, Download as DownloadIcon, Trash2, DollarSign, LogOut as LogOutIcon, Users, Settings, Star, Home, Clock, History, Search, Eye, XCircle, Plus } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { format } from 'date-fns'
 import toast from 'react-hot-toast'
@@ -13,6 +13,7 @@ import { formatAmount } from '@/app/lib/utils';
 
 // Lazy load components that aren't needed immediately
 const HairStylesManager = lazy(() => import('./HairStylesManager'))
+const AddOnServicesManager = lazy(() => import('./AddOnServicesManager'))
 const MultiDatePicker = lazy(() => import('./MultiDatePicker'))
 // Import modals from barrel file
 const PaymentModal = lazy(() => import('./modals/PaymentModal'))
@@ -21,6 +22,7 @@ const ClientDetailsModal = lazy(() => import('./modals/ClientDetailsModal'))
 const AcademyPaymentModal = lazy(() => import('./modals/AcademyPaymentModal'))
 const AcademyPaymentHistoryModal = lazy(() => import('./modals/AcademyPaymentHistoryModal'))
 const AcademyRegistrationDetailsModal = lazy(() => import('./modals/AcademyRegistrationDetailsModal'))
+import TimeSlotPicker from './TimeSlotPicker'
 
 interface Appointment {
   _id: string
@@ -28,7 +30,9 @@ interface Appointment {
   snapchat: string
   whatsapp: string
   service: string
+  serviceCategory?: string
   date: string
+  time?: string
   status: string
   phone: string
   preferredLength: string
@@ -36,12 +40,15 @@ interface Appointment {
   totalAmount: number
   amountPaid: number
   paymentStatus: 'unpaid' | 'partial' | 'full'
+  addOns?: Array<{ name: string; price: number }>
+  selectedVariation?: string
   paymentHistory: Array<{
     amount: number
     date: string
     method: string
     note?: string
   }>
+  inspoImageUrl?: string
   createdAt?: string
   updatedAt?: string
 }
@@ -51,9 +58,10 @@ interface AvailableDate {
   date: string
   maxAppointments: number
   currentAppointments: number
+  timeSlots?: string[]
 }
 
-type TabType = 'overview' | 'appointments' | 'dates' | 'styles' | 'settings' | 'academy'
+type TabType = 'overview' | 'appointments' | 'dates' | 'styles' | 'addons' | 'settings' | 'academy'
 
 export default function AdminPanel() {
   const [appointments, setAppointments] = useState<Appointment[]>([])
@@ -73,12 +81,19 @@ export default function AdminPanel() {
   const [addingDate, setAddingDate] = useState(false)
   const [showMultiDatePicker, setShowMultiDatePicker] = useState(false)
   const [maxAppointmentsPerDate, setMaxAppointmentsPerDate] = useState<number>(1)
+  const [timeSlotsPerDate, setTimeSlotsPerDate] = useState<string[]>([])
+  const [timeSlotsInput, setTimeSlotsInput] = useState<string[]>([])
+  const [editingDate, setEditingDate] = useState<AvailableDate | null>(null)
+  const [editDateMaxAppointments, setEditDateMaxAppointments] = useState(1)
+  const [editDateTimeSlots, setEditDateTimeSlots] = useState<string[]>([])
+  const [savingDateEdit, setSavingDateEdit] = useState(false)
   const [showClientDetails, setShowClientDetails] = useState(false);
   const [systemSettings, setSystemSettings] = useState({
     paymentRequired: true,
     paymentTimeoutMinutes: 10,
     defaultAppointmentStatus: 'pending',
-    defaultPrice: 2
+    defaultPrice: 2,
+    depositPercentage: 22
   });
   const [updatingSettings, setUpdatingSettings] = useState(false);
   const [categorizedAppointments, setCategorizedAppointments] = useState<{
@@ -254,7 +269,8 @@ export default function AdminPanel() {
           paymentRequired: data.paymentRequired ?? true,
           paymentTimeoutMinutes: data.paymentTimeoutMinutes ?? 10,
           defaultAppointmentStatus: data.defaultAppointmentStatus ?? 'pending',
-          defaultPrice: data.defaultPrice ?? 2
+          defaultPrice: data.defaultPrice ?? 2,
+          depositPercentage: data.depositPercentage ?? 22
         });
       }
     } catch (error) {
@@ -438,7 +454,8 @@ export default function AdminPanel() {
         paymentRequired: systemSettings.paymentRequired,
         paymentTimeoutMinutes: systemSettings.paymentTimeoutMinutes,
         defaultAppointmentStatus: systemSettings.defaultAppointmentStatus,
-        defaultPrice: systemSettings.defaultPrice
+        defaultPrice: systemSettings.defaultPrice,
+        depositPercentage: systemSettings.depositPercentage
       };
       
       const response = await fetch('/api/system-settings', {
@@ -475,13 +492,12 @@ export default function AdminPanel() {
 
     setAddingDate(true);
     try {
-      // Format dates for API
       const formattedDates = selectedDates.map(date => ({
         date: date.toISOString(),
-        maxAppointments: maxAppointmentsPerDate
+        maxAppointments: maxAppointmentsPerDate,
+        ...(timeSlotsPerDate.length > 0 && { timeSlots: timeSlotsPerDate })
       }));
 
-      // Send bulk request
       const response = await fetch('/api/available-dates/bulk', {
         method: 'POST',
         headers: {
@@ -497,6 +513,7 @@ export default function AdminPanel() {
       toast.success(`Successfully added ${selectedDates.length} date(s)`);
       setShowMultiDatePicker(false);
       setSelectedDates([]);
+      setTimeSlotsPerDate([]);
       fetchAvailableDates();
     } catch (error) {
       console.error('Error adding dates:', error);
@@ -666,6 +683,12 @@ export default function AdminPanel() {
                         <span className="truncate max-w-[120px] sm:max-w-[200px]">
                           {formatServiceName(appointment.service)}
                         </span>
+                        {appointment.selectedVariation && (
+                          <span className="text-xs text-pink-300/90 truncate max-w-[120px] sm:max-w-[200px]">{appointment.selectedVariation}</span>
+                        )}
+                        {Array.isArray(appointment.addOns) && appointment.addOns.length > 0 && (
+                          <span className="text-xs text-gray-400 truncate max-w-[120px] sm:max-w-[200px]">+{appointment.addOns.length} add-on(s)</span>
+                        )}
                         <span className={`text-xs ${getPaymentStatusColor(appointment.paymentStatus)}`}>
                           {getPaymentStatusText(appointment.paymentStatus)}
                           {appointment.paymentStatus === 'partial' && ` (${formatAmount(appointment.amountPaid)} / ${formatAmount(appointment.totalAmount)})`}
@@ -797,7 +820,8 @@ export default function AdminPanel() {
         },
         body: JSON.stringify({
           date: newDate,
-          maxAppointments
+          maxAppointments,
+          ...(timeSlotsInput.length > 0 && { timeSlots: timeSlotsInput })
         })
       });
 
@@ -809,6 +833,7 @@ export default function AdminPanel() {
       await fetchAvailableDates();
       setNewDate('');
       setMaxAppointments(1);
+      setTimeSlotsInput([]);
       setAddingDate(false);
       setSuccess('Date added successfully');
     } catch (error) {
@@ -816,6 +841,40 @@ export default function AdminPanel() {
       setError(error instanceof Error ? error.message : 'Failed to add date');
       setAddingDate(false);
     }
+  };
+
+  const handleSaveDateEdit = async () => {
+    if (!editingDate) return;
+    try {
+      setSavingDateEdit(true);
+      setError(null);
+      const response = await fetch('/api/available-dates', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          _id: editingDate._id,
+          maxAppointments: editDateMaxAppointments,
+          timeSlots: editDateTimeSlots
+        })
+      });
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to update date');
+      }
+      await fetchAvailableDates();
+      setEditingDate(null);
+      setSuccess('Date updated successfully');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update date');
+    } finally {
+      setSavingDateEdit(false);
+    }
+  };
+
+  const openEditDate = (date: AvailableDate) => {
+    setEditingDate(date);
+    setEditDateMaxAppointments(date.maxAppointments);
+    setEditDateTimeSlots(date.timeSlots ? [...date.timeSlots] : []);
   };
 
   // Fix method for deleting dates
@@ -930,6 +989,17 @@ export default function AdminPanel() {
             Hair Styles
           </button>
           <button
+            onClick={() => setActiveTab('addons')}
+            className={`px-3 py-2 rounded-md text-sm font-medium flex items-center ${
+              activeTab === 'addons' 
+                ? 'bg-pink-500/20 text-pink-300' 
+                : 'hover:bg-pink-500/10 text-gray-300 hover:text-pink-200'
+            }`}
+          >
+            <Plus size={16} className="mr-1.5" />
+            Add-ons
+          </button>
+          <button
             onClick={() => setActiveTab('settings')}
             className={`px-3 py-2 rounded-md text-sm font-medium flex items-center ${
               activeTab === 'settings' 
@@ -1018,7 +1088,15 @@ export default function AdminPanel() {
                   min="1"
                   value={maxAppointments}
                   onChange={(e) => setMaxAppointments(parseInt(e.target.value) || 1)}
-                  className="px-3 py-2 bg-black border border-pink-500/20 rounded-md w-full text-sm"
+                  className="px-3 py-2 bg-black border border-pink-500/20 rounded-md w-full text-sm text-white"
+                />
+              </div>
+              <div className="w-full sm:flex-1">
+                <TimeSlotPicker
+                  value={timeSlotsInput}
+                  onChange={setTimeSlotsInput}
+                  label="Time slots (optional)"
+                  placeholder="Pick a time and add"
                 />
               </div>
               <div className="flex gap-2 mt-2 sm:mt-0">
@@ -1051,13 +1129,14 @@ export default function AdminPanel() {
                 <tr className="font-['Noto_Serif_Display'] text-pink-300 text-sm">
                   <th className="py-2 px-3 text-left">Date</th>
                   <th className="py-2 px-3 text-center">Appointments</th>
+                  <th className="py-2 px-3 text-left hidden sm:table-cell">Times</th>
                   <th className="py-2 px-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-pink-500/10">
                 {availableDates.length === 0 ? (
                   <tr>
-                    <td colSpan={3} className="py-8 text-center text-gray-400 font-['Noto_Serif_Display'] italic">
+                    <td colSpan={4} className="py-8 text-center text-gray-400 font-['Noto_Serif_Display'] italic">
                       No available dates set. Add some dates to allow appointments.
                     </td>
                   </tr>
@@ -1083,7 +1162,17 @@ export default function AdminPanel() {
                           {date.currentAppointments} / {date.maxAppointments}
                             </span>
                       </td>
+                      <td className="py-3 px-3 hidden sm:table-cell text-gray-400 text-xs max-w-[120px] truncate" title={(date.timeSlots || []).join(', ') || 'Default'}>
+                        {(date.timeSlots?.length ? date.timeSlots.join(', ') : 'Default')}
+                      </td>
                       <td className="py-3 px-3 text-right">
+                        <button
+                          onClick={() => openEditDate(date)}
+                          className="p-1 text-pink-300 hover:text-pink-200 hover:bg-pink-900/30 rounded mr-1"
+                          title="Edit date & times"
+                        >
+                          <Settings size={16} />
+                        </button>
             <button
                           onClick={() => handleDeleteDate(date._id)}
                         disabled={deletingDateId === date._id}
@@ -1170,6 +1259,27 @@ export default function AdminPanel() {
                     }}
                     className="px-3 py-2 bg-black border border-pink-500/20 rounded-md w-32 text-sm"
                   />
+                </div>
+
+                <div>
+                  <label htmlFor="depositPercentage" className="block text-sm font-medium text-gray-300 mb-1">
+                    Booking deposit (%)
+                  </label>
+                  <input
+                    type="number"
+                    id="depositPercentage"
+                    min="0"
+                    max="100"
+                    value={systemSettings.depositPercentage}
+                    onChange={(e) => {
+                      setSystemSettings({
+                        ...systemSettings,
+                        depositPercentage: Math.min(100, Math.max(0, parseInt(e.target.value) || 0))
+                      });
+                    }}
+                    className="px-3 py-2 bg-black border border-pink-500/20 rounded-md w-24 text-sm"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">Used for /book flow deposit</p>
                 </div>
               </div>
         </div>
@@ -1876,7 +1986,7 @@ export default function AdminPanel() {
                       </div>
 
       {/* Main content area */}
-      <div className="container mx-auto px-4 py-6">
+      <div className="container mx-auto px-4 py-6 flex flex-col min-h-[calc(100vh-8rem)]">
         {/* Status Messages */}
         <AnimatePresence>
         {error && (
@@ -1909,7 +2019,7 @@ export default function AdminPanel() {
             <p className="text-gray-300">Loading dashboard data...</p>
           </div>
         ) : (
-          <>
+          <div className="flex flex-col flex-1 min-h-0">
             {/* Different content based on active tab */}
           {activeTab === 'overview' && (
                 <div className="space-y-6">
@@ -1961,15 +2071,25 @@ export default function AdminPanel() {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
+              className="flex flex-col min-h-[calc(100vh-11rem)] flex-1"
             >
               <HairStylesManager />
+            </motion.div>
+          )}
+
+          {activeTab === 'addons' && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+            >
+              <AddOnServicesManager />
             </motion.div>
           )}
 
           {activeTab === 'settings' && renderSettingsTab()}
           
           {activeTab === 'academy' && renderAcademyTab()}
-          </>
+          </div>
         )}
       </div>
 
@@ -1985,6 +2105,14 @@ export default function AdminPanel() {
                   <X size={18} />
                 </button>
               </div>
+              <div className="mb-3">
+                <TimeSlotPicker
+                  value={timeSlotsPerDate}
+                  onChange={setTimeSlotsPerDate}
+                  label="Time slots (optional; applied to all dates)"
+                  placeholder="Pick a time and add"
+                />
+              </div>
               <MultiDatePicker
                 selectedDates={selectedDates}
                 setSelectedDates={setSelectedDates}
@@ -1992,6 +2120,49 @@ export default function AdminPanel() {
                 setMaxAppointments={setMaxAppointmentsPerDate}
                 handleSave={handleAddDate}
               />
+            </div>
+          </div>
+        )}
+        {editingDate && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center">
+            <div className="absolute inset-0 bg-black/70" onClick={() => setEditingDate(null)} />
+            <div className="relative z-10 w-full max-w-md mx-auto bg-black/95 border border-pink-500/20 rounded-lg p-4 shadow-xl">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-lg font-semibold text-white">Edit date & times</h3>
+                <button onClick={() => setEditingDate(null)} className="text-gray-400 hover:text-white">
+                  <X size={18} />
+                </button>
+              </div>
+              <p className="text-gray-400 text-sm mb-3">{format(new Date(editingDate.date), 'EEEE, MMM d, yyyy')}</p>
+              <div className="space-y-3 mb-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1 text-gray-300">Max Appointments</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={editDateMaxAppointments}
+                    onChange={(e) => setEditDateMaxAppointments(parseInt(e.target.value) || 1)}
+                    className="px-3 py-2 bg-black border border-pink-500/20 rounded-md w-full text-sm text-white"
+                  />
+                </div>
+                <div>
+                  <TimeSlotPicker
+                    value={editDateTimeSlots}
+                    onChange={setEditDateTimeSlots}
+                    label="Time slots"
+                    placeholder="Pick a time and add"
+                    disabled={savingDateEdit}
+                  />
+                </div>
+              </div>
+              <div className="flex gap-2 justify-end">
+                <button onClick={() => setEditingDate(null)} className="px-3 py-2 bg-black border border-pink-500/20 rounded-md text-pink-300 text-sm">
+                  Cancel
+                </button>
+                <button onClick={handleSaveDateEdit} disabled={savingDateEdit} className="px-3 py-2 bg-pink-500 hover:bg-pink-600 disabled:opacity-50 text-white rounded-md text-sm">
+                  {savingDateEdit ? 'Saving...' : 'Save'}
+                </button>
+              </div>
             </div>
           </div>
         )}

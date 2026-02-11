@@ -57,9 +57,11 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Hair style ID is required' }, { status: 400 });
     }
 
+    const { _id, ...rest } = body;
+    const updateData = { ...rest };
     const hairStyle = await HairStyle.findByIdAndUpdate(
-      body._id,
-      { $set: body },
+      _id,
+      { $set: updateData },
       { new: true }
     );
 

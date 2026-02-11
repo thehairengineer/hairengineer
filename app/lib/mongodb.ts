@@ -53,6 +53,15 @@ async function initializeCollections(db: mongoose.Connection) {
   }
 }
 
+// Invalidate cache by key prefix (deletes keys that start with the prefix)
+export const invalidateCache = (keyPrefix: string): void => {
+  const keys = Object.keys(cached.cache).filter(k => k.startsWith(keyPrefix));
+  keys.forEach(k => delete cached.cache[k]);
+  if (keys.length > 0) {
+    console.log(`Invalidated cache keys: ${keys.join(', ')}`);
+  }
+};
+
 // Cache middleware
 export const withCache = async <T>(
   key: string,

@@ -87,24 +87,24 @@ export async function POST(request: Request) {
           const paymentDate = new Date(data.data.paid_at || Date.now());
           
           try {
-            // Use findOneAndUpdate for atomic operations - this prevents version conflicts
+            const paymentEntry = {
+              amount: paymentAmount,
+              date: paymentDate,
+              method: paymentChannel,
+              reference: reference,
+              note: `${paymentGateway} payment via ${paymentChannel}`
+            };
             const updateResult = await AppointmentModel.findOneAndUpdate(
               { paystackReference: reference },
               {
                 $set: {
                   status: 'confirmed',
                   amountPaid: paymentAmount,
-                  paymentStatus: 'full',
-                  paymentHistory: {
-                    amount: paymentAmount,
-                    date: paymentDate,
-                    method: paymentChannel,
-                    reference: reference,
-                    note: `${paymentGateway} payment via ${paymentChannel}`
-                  }
-                }
+                  paymentStatus: 'full'
+                },
+                $push: { paymentHistory: paymentEntry }
               },
-              { new: true } // Return updated document
+              { new: true }
             );
             
             if (!updateResult) {

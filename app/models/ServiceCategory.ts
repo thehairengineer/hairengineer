@@ -1,5 +1,9 @@
 import mongoose from 'mongoose';
 
+if (mongoose.models.ServiceCategory) {
+  delete mongoose.models.ServiceCategory;
+}
+
 const ServiceCategorySchema = new mongoose.Schema({
   name: {
     type: String,
@@ -11,6 +15,19 @@ const ServiceCategorySchema = new mongoose.Schema({
   description: {
     type: String,
     default: ''
+  },
+  imageUrl: {
+    type: String,
+    default: ''
+  },
+  imagePublicId: {
+    type: String,
+    default: ''
+  },
+  imagePosition: {
+    type: String,
+    enum: ['top', 'center', 'bottom'],
+    default: 'top'
   },
   isActive: {
     type: Boolean,
@@ -24,4 +41,4 @@ const ServiceCategorySchema = new mongoose.Schema({
   timestamps: true
 });
 
-export default mongoose.models.ServiceCategory || mongoose.model('ServiceCategory', ServiceCategorySchema); 
+export default mongoose.model('ServiceCategory', ServiceCategorySchema); 

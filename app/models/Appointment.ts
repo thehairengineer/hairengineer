@@ -45,6 +45,30 @@ const AppointmentSchema = new mongoose.Schema({
     type: Date,
     required: true,
   },
+  time: {
+    type: String,
+    required: false,
+  },
+  addOns: [{
+    name: { type: String },
+    price: { type: Number },
+  }],
+  selectedVariation: {
+    type: String,
+    required: false,
+  },
+  depositPercentage: {
+    type: Number,
+    required: false,
+  },
+  inspoImageUrl: {
+    type: String,
+    required: false,
+  },
+  inspoPublicId: {
+    type: String,
+    required: false,
+  },
   status: {
     type: String,
     enum: ['pending', 'confirmed', 'cancelled'],

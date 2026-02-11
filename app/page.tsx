@@ -221,21 +221,13 @@ export default function Home() {
                 <li>Luxury Hair Collection – Curated premium hair extensions for a flawless finish.</li>
               </ul>
               <div className="mt-4 pt-4 border-t border-gray-700">
-                <button 
-                  onClick={() => {
-                    // Scroll to appointment form or trigger the booking flow
-                    setAcceptedTerms(true);
-                    setTimeout(() => {
-                      document.getElementById('appointment-form')?.scrollIntoView({ 
-                        behavior: 'smooth' 
-                      });
-                    }, 100);
-                  }}
+                <a
+                  href="/book"
                   className="w-full px-4 py-3 bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white text-sm font-medium rounded-md transition-all duration-300 shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
                 >
                   <Calendar size={16} />
                   Book Appointment Now
-                </button>
+                </a>
               </div>
             </motion.div>
 
@@ -504,15 +496,15 @@ export default function Home() {
             Book your appointment today and experience beauty that’s engineered to last.
           </motion.p>
           {/* Book button - enhanced with subtle gradient border */}
-          <motion.button 
-            onClick={() => setAcceptedTerms(true)}
-            className="w-full py-2.5 text-center border border-transparent bg-gradient-to-r from-pink-900/20 via-pink-300/20 to-pink-900/20 uppercase tracking-widest mb-3 text-xs hover:text-pink-100 transition-all duration-300 rounded-sm"
+          <motion.a
+            href="/book"
+            className="w-full py-2.5 text-center border border-transparent bg-gradient-to-r from-pink-900/20 via-pink-300/20 to-pink-900/20 uppercase tracking-widest mb-3 text-xs hover:text-pink-100 transition-all duration-300 rounded-sm block"
             variants={itemVariants}
             whileHover={{ scale: 1.01, boxShadow: "0 0 10px rgba(236, 72, 153, 0.1)" }}
             whileTap={{ scale: 0.99 }}
           >
             Book Your Appointment
-          </motion.button>
+          </motion.a>
           
           {/* Terms text - extra small as in image */}
           <motion.p 

@@ -5,6 +5,7 @@ import AvailableDate from '@/app/models/AvailableDate';
 interface DateEntry {
   date: string;
   maxAppointments: number;
+  timeSlots?: string[];
 }
 
 export async function POST(request: Request) {
@@ -47,7 +48,8 @@ export async function POST(request: Request) {
         const maxAppointments = (!dateEntry.maxAppointments || dateEntry.maxAppointments < 1)
           ? 1
           : dateEntry.maxAppointments;
-        
+        const timeSlots = Array.isArray(dateEntry.timeSlots) ? dateEntry.timeSlots : [];
+
         // Check if date already exists
         const existingDate = await AvailableDate.findOne({
           date: {
@@ -55,18 +57,18 @@ export async function POST(request: Request) {
             $lt: new Date(dateObj.setHours(23, 59, 59, 999))
           }
         });
-        
+
         if (existingDate) {
-          // Update existing date if found
           await AvailableDate.findByIdAndUpdate(existingDate._id, {
-            maxAppointments: maxAppointments
+            maxAppointments,
+            ...(timeSlots.length > 0 && { timeSlots }),
           });
         } else {
-          // Create new date if not found
           await AvailableDate.create({
             date: dateEntry.date,
             maxAppointments,
-            currentAppointments: 0
+            currentAppointments: 0,
+            timeSlots,
           });
         }
         

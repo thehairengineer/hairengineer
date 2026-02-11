@@ -22,6 +22,11 @@ const SystemSettingsSchema = new mongoose.Schema(
       type: Number,
       default: 2,
       description: 'Default price for services when not specified'
+    },
+    depositPercentage: {
+      type: Number,
+      default: 22,
+      description: 'Deposit percentage for new booking flow (e.g. 22 = 22%)'
     }
   },
   {

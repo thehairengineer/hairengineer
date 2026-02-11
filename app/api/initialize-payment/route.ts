@@ -49,55 +49,72 @@ export async function POST(request: Request) {
     
     // Verify service and date are valid
     try {
-      const service = await HairStyle.findOne({ value: serviceId });
+      let service = await HairStyle.findOne({ value: serviceId });
+      if (!service) {
+        service = await HairStyle.findOne({ name: serviceId });
+      }
+      if (!service && typeof serviceId === 'string' && /^[0-9a-fA-F]{24}$/.test(serviceId)) {
+        service = await HairStyle.findById(serviceId);
+      }
       if (!service) {
         return NextResponse.json(
           { error: 'Invalid service selected' },
           { status: 400 }
         );
       }
-      
+
+      const serviceName = typeof (service as { name?: string }).name === 'string'
+        ? (service as { name: string }).name
+        : String(serviceId);
+
       // Check if date is available
       const selectedDate = new Date(metadata.date);
       const dateRecord = await AvailableDate.findOne({
         date: {
-          $gte: new Date(selectedDate.setHours(0, 0, 0, 0)),
-          $lt: new Date(selectedDate.setHours(23, 59, 59, 999))
+          $gte: new Date(new Date(selectedDate).setHours(0, 0, 0, 0)),
+          $lte: new Date(new Date(selectedDate).setHours(23, 59, 59, 999))
         }
       });
-      
+
       if (!dateRecord) {
         return NextResponse.json(
           { error: 'Selected date is not available' },
           { status: 400 }
         );
       }
-      
-      // Check if date is fully booked
+
       if (dateRecord.currentAppointments >= dateRecord.maxAppointments) {
         return NextResponse.json(
           { error: 'Selected date is fully booked' },
           { status: 400 }
         );
       }
-      
-      // Create a pending appointment record before payment
-      const appointmentData = {
+
+      // Total: from metadata (new flow) or amount (legacy). Backwards compatible.
+      const totalAmount = metadata?.totalAmount != null ? Number(metadata.totalAmount) : amount;
+
+      const appointmentData: Record<string, unknown> = {
         name: name,
         phone: phone,
-        snapchat: metadata.snapchat || '',
-        whatsapp: metadata.whatsapp,
-        service: serviceId,
-        serviceCategory: metadata.serviceCategory,
+        snapchat: metadata?.snapchat || '',
+        whatsapp: metadata?.whatsapp,
+        service: serviceName,
+        serviceCategory: metadata?.serviceCategory ?? (service as { category?: string }).category,
         date: new Date(metadata.date),
-        preferredLength: metadata.preferredLength,
-        hairColor: metadata.hairColor || 'black',
-        totalAmount: amount,
+        preferredLength: metadata?.preferredLength ?? 'shoulder',
+        hairColor: metadata?.hairColor || 'black',
+        totalAmount,
         amountPaid: 0,
         paymentStatus: 'unpaid',
         status: 'pending',
         paystackReference: reference,
       };
+      if (metadata?.time != null) appointmentData.time = metadata.time;
+      if (Array.isArray(metadata?.addOns) && metadata.addOns.length > 0) appointmentData.addOns = metadata.addOns;
+      if (metadata?.selectedVariation != null) appointmentData.selectedVariation = metadata.selectedVariation;
+      if (metadata?.depositPercentage != null) appointmentData.depositPercentage = metadata.depositPercentage;
+      if (metadata?.inspoImageUrl) appointmentData.inspoImageUrl = metadata.inspoImageUrl;
+      if (metadata?.inspoPublicId) appointmentData.inspoPublicId = metadata.inspoPublicId;
       
       console.log('Creating pending appointment with data:', JSON.stringify(appointmentData));
       

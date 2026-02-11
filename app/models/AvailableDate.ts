@@ -15,7 +15,11 @@ const AvailableDateSchema = new mongoose.Schema({
   currentAppointments: {
     type: Number,
     default: 0,
-  }
+  },
+  timeSlots: {
+    type: [String],
+    default: [],
+  },
 }, {
   timestamps: true,
 });
