@@ -1223,7 +1223,7 @@ export default function AdminPanel() {
         
                 <div>
                   <label htmlFor="defaultPrice" className="block text-sm font-medium text-gray-300 mb-1">
-                    Default Deposit Amount (GHC)
+                    Booking Deposit Amount (GHC)
                   </label>
                 <input
                   type="number"
@@ -1239,6 +1239,7 @@ export default function AdminPanel() {
                     }}
                     className="px-3 py-2 bg-black border border-pink-500/20 rounded-md w-32 text-sm"
                   />
+                  <p className="text-xs text-gray-500 mt-1">Fixed amount every client pays online to book. The balance is paid at the appointment.</p>
         </div>
         
                 <div>

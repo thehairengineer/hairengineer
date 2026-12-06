@@ -100,7 +100,8 @@ export async function POST(request: Request) {
                 $set: {
                   status: 'confirmed',
                   amountPaid: paymentAmount,
-                  paymentStatus: 'full'
+                  // A deposit below the appointment total is a partial payment
+                  paymentStatus: paymentAmount >= (existingAppointment.totalAmount || 0) ? 'full' : 'partial'
                 },
                 $push: { paymentHistory: paymentEntry }
               },

@@ -23,7 +23,22 @@ interface AppointmentFormData {
 interface AvailableDate {
   _id: string
   date: string
+  timeSlots?: string[]
 }
+
+// Fallback slots when admin hasn't set any for a date: 8 AM to 6 PM, hourly
+const DEFAULT_TIME_SLOTS: string[] = (() => {
+  const slots: string[] = []
+  for (let h = 8; h <= 18; h++) {
+    const hour = h > 12 ? h - 12 : h
+    const ampm = h < 12 ? 'AM' : 'PM'
+    slots.push(`${hour.toString().padStart(2, '0')}:00 ${ampm}`)
+  }
+  return slots
+})()
+
+const isSameDay = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 
 interface ServiceCategory {
   _id: string
@@ -285,6 +300,9 @@ export default function AppointmentForm() {
     hairColor: 'black'
   })
   const [availableDates, setAvailableDates] = useState<Date[]>([])
+  const [dateRecords, setDateRecords] = useState<AvailableDate[]>([])
+  const [bookedSlots, setBookedSlots] = useState<string[]>([])
+  const [loadingSlots, setLoadingSlots] = useState(false)
   const availableDatesSet = useMemo(() => {
     return new Set(availableDates.map(date => date.getTime()))
   }, [availableDates])
@@ -394,6 +412,7 @@ export default function AppointmentForm() {
           const datesData = await datesResponse.json()
           const dates = datesData.map((item: AvailableDate) => new Date(item.date))
           setAvailableDates(dates)
+          setDateRecords(datesData)
           
           // Check if there are any available slots
           setNoSlotsAvailable(dates.length === 0)
@@ -414,6 +433,32 @@ export default function AppointmentForm() {
     }
   }, [])
 
+  // Fetch already-booked time slots whenever the selected date changes
+  useEffect(() => {
+    const selected = formData.date
+    if (!selected) {
+      setBookedSlots([])
+      return
+    }
+    let active = true
+    const y = selected.getFullYear()
+    const m = (selected.getMonth() + 1).toString().padStart(2, '0')
+    const d = selected.getDate().toString().padStart(2, '0')
+    setLoadingSlots(true)
+    fetch(`/api/booked-slots?date=${y}-${m}-${d}`)
+      .then(res => (res.ok ? res.json() : { bookedSlots: [] }))
+      .then(data => { if (active) setBookedSlots(data.bookedSlots ?? []) })
+      .catch(() => { if (active) setBookedSlots([]) })
+      .finally(() => { if (active) setLoadingSlots(false) })
+    return () => { active = false }
+  }, [formData.date])
+
+  const timeSlotsForSelectedDate = useMemo(() => {
+    if (!formData.date) return []
+    const record = dateRecords.find(r => isSameDay(new Date(r.date), formData.date as Date))
+    return record?.timeSlots?.length ? record.timeSlots : DEFAULT_TIME_SLOTS
+  }, [formData.date, dateRecords])
+
   const validatePhoneNumber = (phone: string) => {
     return phone.length >= 10
   }
@@ -421,7 +466,7 @@ export default function AppointmentForm() {
   // Function to initialize Paystack payment
   const initializePayment = useCallback((paymentWindow: Window | null) => {
     if (!formData.name || !formData.phone || !formData.whatsapp || 
-        !formData.service || !formData.date || !formData.preferredLength) {
+        !formData.service || !formData.date || !formData.time || !formData.preferredLength) {
       setError('Please fill in all required fields')
       return
     }
@@ -444,10 +489,11 @@ export default function AppointmentForm() {
     const selectedStyleValue = formData.service;
     const selectedStyle = styles.find(style => style.value === selectedStyleValue);
     
-    // Get the service price (use selectedStyle.price if available, otherwise use default)
-    const priceToCharge = (selectedStyle?.price !== undefined && selectedStyle?.price !== null) 
-      ? selectedStyle.price 
-      : servicePrice;
+    // Charge the fixed admin-set booking deposit; the style price is the appointment total
+    const priceToCharge = systemSettings.defaultPrice;
+    const serviceTotal = (selectedStyle?.price !== undefined && selectedStyle?.price !== null && selectedStyle.price > 0)
+      ? selectedStyle.price
+      : priceToCharge;
     
     console.log('Selected service:', selectedStyle);
     console.log('Price to charge:', priceToCharge);
@@ -468,12 +514,14 @@ export default function AppointmentForm() {
           service: formData.service,
           serviceCategory: formData.serviceCategory,
           date: formData.date?.toISOString(),
+          time: formData.time,
           preferredLength: formData.preferredLength,
           snapchat: formData.snapchat,
           whatsapp: formData.whatsapp,
           hairColor: formData.hairColor || 'black',
           currency: 'GHS',
-          price: priceToCharge
+          price: priceToCharge,
+          totalAmount: serviceTotal
         }
       })
     })
@@ -600,7 +648,7 @@ export default function AppointmentForm() {
         paymentWindow.close();
       }
     });
-  }, [formData, hairStylesByCategory, servicePrice, systemSettings.paymentTimeoutMinutes, validatePhoneNumber, isProcessingPayment]);
+  }, [formData, hairStylesByCategory, systemSettings.defaultPrice, systemSettings.paymentTimeoutMinutes, validatePhoneNumber, isProcessingPayment]);
   
   // Function to submit the form after successful payment
   const submitFormWithPayment = async (reference: string, paymentNote: string = '') => {
@@ -682,7 +730,7 @@ export default function AppointmentForm() {
     e.preventDefault()
     
     if (!formData.name || !formData.phone || !formData.whatsapp || 
-        !formData.service || !formData.date || !formData.preferredLength) {
+        !formData.service || !formData.date || !formData.time || !formData.preferredLength) {
       setError('Please fill in all required fields')
       return
     }
@@ -812,7 +860,7 @@ export default function AppointmentForm() {
   const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement> | Date | null, fieldName?: string) => {
     if (e === null || e instanceof Date) {
       // Handle date object directly
-      setFormData(prev => ({ ...prev, date: e }));
+      setFormData(prev => ({ ...prev, date: e, time: '' }));
     } else {
       // Handle regular input change
       const { name, value } = e.target;
@@ -1155,6 +1203,45 @@ export default function AppointmentForm() {
             />
             <p className="mt-2 text-xs text-gray-400">Highlighted dates are available.</p>
           </div>
+
+          {/* Time slot selection - shown once a date is picked */}
+          {formData.date && (
+            <div>
+              <label className="block text-sm font-['Noto_Serif_Display'] text-pink-300 mb-1">
+                Appointment Time
+              </label>
+              {loadingSlots ? (
+                <p className="text-xs text-gray-400 py-2">Checking availability...</p>
+              ) : (
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {timeSlotsForSelectedDate.map(slot => {
+                    const isBooked = bookedSlots.includes(slot)
+                    const isSelected = formData.time === slot
+                    return (
+                      <button
+                        key={slot}
+                        type="button"
+                        disabled={isBooked}
+                        onClick={() => setFormData(prev => ({ ...prev, time: slot }))}
+                        className={`py-2 px-2 rounded-md border text-sm transition-colors ${
+                          isBooked
+                            ? 'bg-gray-800/50 border-gray-700 text-gray-500 cursor-not-allowed line-through'
+                            : isSelected
+                            ? 'bg-pink-600/30 border-pink-500 text-white'
+                            : 'bg-black border-gray-800 text-gray-300 hover:border-pink-500/60'
+                        }`}
+                      >
+                        {slot}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+              <p className="mt-2 text-xs text-gray-400">
+                {formData.time ? `Selected: ${formData.time}` : 'Pick a time. Crossed-out times are already booked.'}
+              </p>
+            </div>
+          )}
           
           {/* Submit button - show different text based on payment requirement */}
           <button
@@ -1187,7 +1274,7 @@ export default function AppointmentForm() {
           
           {systemSettings.paymentRequired && (
             <p className="text-sm text-center text-gray-400">
-              Your slot will be reserved after successful payment of GHS{servicePrice}
+              Your slot will be reserved after a non-refundable booking deposit of GHS{systemSettings.defaultPrice}. The balance is paid at your appointment.
             </p>
           )}
           

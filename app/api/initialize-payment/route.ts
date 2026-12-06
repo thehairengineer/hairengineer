@@ -111,6 +111,16 @@ export async function POST(request: Request) {
       // Total: from metadata (new flow) or amount (legacy). Backwards compatible.
       const totalAmount = metadata?.totalAmount != null ? Number(metadata.totalAmount) : amount;
 
+      // Single-form bookings pay the fixed admin-set deposit. Read it from the DB so the
+      // client can't change the amount charged. (/book flow sends depositPercentage instead.)
+      let chargeAmount = Number(amount);
+      if (metadata?.depositPercentage == null) {
+        const settings = await (SystemSettings as unknown as { getCurrentSettings(): Promise<{ defaultPrice?: number }> }).getCurrentSettings();
+        if (typeof settings?.defaultPrice === 'number' && settings.defaultPrice > 0) {
+          chargeAmount = settings.defaultPrice;
+        }
+      }
+
       const appointmentData: Record<string, unknown> = {
         name: name,
         phone: phone,
@@ -160,7 +170,7 @@ export async function POST(request: Request) {
         },
         body: JSON.stringify({
           email,
-          amount: amount * 100, // Convert to kobo/pesewas (smallest currency unit)
+          amount: Math.round(chargeAmount * 100), // Convert to pesewas (smallest currency unit)
           reference,
           callback_url: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/payment-success?reference=${reference}`,
           metadata: {

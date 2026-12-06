@@ -53,6 +53,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'No available slots for selected date' }, { status: 400 });
     }
 
+    // Reject if the chosen time slot is already taken
+    if (body.time) {
+      const existingAtTime = await Appointment.countDocuments({
+        date: { $gte: startOfDay, $lte: endOfDay },
+        time: body.time,
+        status: { $ne: 'cancelled' }
+      });
+      if (existingAtTime > 0) {
+        return NextResponse.json({ error: 'This time slot has already been booked' }, { status: 400 });
+      }
+    }
+
     // Create the appointment
     const appointment = await Appointment.create(body);
     
