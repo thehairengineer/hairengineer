@@ -8,26 +8,29 @@ import { Sparkles, ArrowLeft } from 'lucide-react';
 
 type ClassType = 'braiding' | 'wig' | null;
 
+interface WigPackage {
+  totalFee: number;
+  depositAmount: number;
+  duration: string;
+  includes?: string;
+}
+
+const formatGHC = (n?: number) => (typeof n === 'number' ? `GHC ${n.toLocaleString()}` : '');
+
 interface AcademySettings {
   braidingClass: {
     totalFee: number;
     depositAmount: number;
     duration: string;
+    includes?: string;
     classCapacity: number;
     timeSlots: string;
     availableDates: string[];
   };
   wigClass: {
-    fullPackage: {
-      totalFee: number;
-      depositAmount: number;
-      duration: string;
-    };
-    installationOnly: {
-      totalFee: number;
-      depositAmount: number;
-      duration: string;
-    };
+    fullPackage: WigPackage;
+    installationOnly: WigPackage;
+    wigMakingOnly?: WigPackage;
     availableDates: string[];
     classCapacity: number;
     timeSlots: string;
@@ -193,7 +196,9 @@ export default function AcademyPage() {
                   The Ultimate Braiding Class
                 </p>
                 <p className="text-xs text-gray-400 mb-4">
-                  Master all braiding techniques from knotless braids to cornrows, plus business & marketing strategies for 21st-century braiders.
+                  {settings?.braidingClass.includes
+                    ? `Includes: ${settings.braidingClass.includes}`
+                    : 'Master all braiding techniques from knotless braids to cornrows, plus business & marketing strategies for 21st-century braiders.'}
                 </p>
                 <div className="space-y-2 text-sm">
                   <div className="flex items-center justify-between">
@@ -205,13 +210,13 @@ export default function AcademyPage() {
                   <div className="flex items-center justify-between">
                     <span className="text-gray-400">Total Fee:</span>
                     <span className="text-pink-300 font-semibold">
-                      {loadingSettings ? 'Loading...' : settings?.braidingClass.totalFee ? `GHC ${settings.braidingClass.totalFee.toLocaleString()}` : 'GHC 1,500'}
+                      {loadingSettings ? 'Loading...' : settings?.braidingClass.totalFee ? formatGHC(settings.braidingClass.totalFee) : '—'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-gray-400">Deposit:</span>
                     <span className="text-pink-300 font-semibold">
-                      {loadingSettings ? 'Loading...' : settings?.braidingClass.depositAmount ? `GHC ${settings.braidingClass.depositAmount.toLocaleString()}` : 'GHC 500'}
+                      {loadingSettings ? 'Loading...' : settings?.braidingClass.depositAmount ? formatGHC(settings.braidingClass.depositAmount) : '—'}
                     </span>
                   </div>
                 </div>
@@ -237,30 +242,18 @@ export default function AcademyPage() {
                   Master wig construction, customization & installation. Learn seamless melting techniques & styling mastery with business growth strategies.
                 </p>
                 <div className="space-y-2 text-sm mb-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-gray-400">Full Package:</span>
-                    <span className="text-pink-300 font-semibold">
-                      {loadingSettings ? 'Loading...' : settings?.wigClass.fullPackage.totalFee ? `GHC ${settings.wigClass.fullPackage.totalFee.toLocaleString()} (${settings.wigClass.fullPackage.duration})` : 'GHC 2,500 (3 Weeks)'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-gray-400">Installation Only:</span>
-                    <span className="text-pink-300 font-semibold">
-                      {loadingSettings ? 'Loading...' : settings?.wigClass.installationOnly.totalFee ? `GHC ${settings.wigClass.installationOnly.totalFee.toLocaleString()} (${settings.wigClass.installationOnly.duration})` : 'GHC 2,000 (2 Weeks)'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-gray-400">Deposit (Full Package):</span>
-                    <span className="text-pink-300 font-semibold">
-                      {loadingSettings ? 'Loading...' : settings?.wigClass.fullPackage.depositAmount ? `GHC ${settings.wigClass.fullPackage.depositAmount.toLocaleString()}` : 'GHC 800'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-gray-400">Deposit (Installation):</span>
-                    <span className="text-pink-300 font-semibold">
-                      {loadingSettings ? 'Loading...' : settings?.wigClass.installationOnly.depositAmount ? `GHC ${settings.wigClass.installationOnly.depositAmount.toLocaleString()}` : 'GHC 600'}
-                    </span>
-                  </div>
+                  {([
+                    ['Full Package', settings?.wigClass.fullPackage],
+                    ['Installation & Styling Only', settings?.wigClass.installationOnly],
+                    ['Wig Making Only', settings?.wigClass.wigMakingOnly],
+                  ] as const).map(([label, pkg]) => (
+                    <div key={label} className="flex items-center justify-between">
+                      <span className="text-gray-400">{label}:</span>
+                      <span className="text-pink-300 font-semibold">
+                        {loadingSettings ? 'Loading...' : pkg?.totalFee ? `${formatGHC(pkg.totalFee)} (${pkg.duration})` : '—'}
+                      </span>
+                    </div>
+                  ))}
                 </div>
                 <button className="w-full mt-4 px-4 py-2 bg-pink-500/20 hover:bg-pink-500/30 text-pink-200 text-sm font-medium rounded-md transition-all duration-300 border border-pink-500/40">
                   View Curriculum →
@@ -526,19 +519,22 @@ export default function AcademyPage() {
                 </h3>
                 <div className="h-px bg-white/10 mb-4" />
                 <div className="space-y-4 text-sm text-gray-300">
-                  <div>
-                    <p className="text-pink-300 font-semibold mb-1">FULL PACKAGE: Wig Making & Installation Class</p>
-                    <p className="text-2xl font-bold text-pink-300 mb-1">GHC 2,500</p>
-                    <p className="text-xs text-gray-400">(Includes wig construction, installation & styling)</p>
-                    <p className="text-xs text-gray-400">📆 Duration: 3 Weeks</p>
-                  </div>
-                  <div className="h-px bg-white/10" />
-                  <div>
-                    <p className="text-pink-300 font-semibold mb-1">INSTALLATION & STYLING ONLY</p>
-                    <p className="text-2xl font-bold text-pink-300 mb-1">GHC 2,000</p>
-                    <p className="text-xs text-gray-400">(Includes installation, styling & finishing techniques)</p>
-                    <p className="text-xs text-gray-400">📆 Duration: 2 Weeks</p>
-                  </div>
+                  {([
+                    ['FULL PACKAGE', settings?.wigClass.fullPackage],
+                    ['INSTALLATION & STYLING ONLY', settings?.wigClass.installationOnly],
+                    ['WIG MAKING ONLY', settings?.wigClass.wigMakingOnly],
+                  ] as const)
+                    .filter(([, pkg]) => pkg?.totalFee)
+                    .map(([label, pkg], i) => (
+                      <div key={label}>
+                        {i > 0 && <div className="h-px bg-white/10 mb-4" />}
+                        <p className="text-pink-300 font-semibold mb-1">{label}</p>
+                        <p className="text-2xl font-bold text-pink-300 mb-1">{formatGHC(pkg!.totalFee)}</p>
+                        {pkg!.includes && <p className="text-xs text-gray-400">Includes: {pkg!.includes}</p>}
+                        <p className="text-xs text-gray-400">📆 Duration: {pkg!.duration}</p>
+                        <p className="text-xs text-gray-400">Deposit: {formatGHC(pkg!.depositAmount)}</p>
+                      </div>
+                    ))}
                 </div>
               </motion.div>
             </div>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/app/lib/mongodb';
 import AcademyClassRegistration from '@/app/models/AcademyClassRegistration';
+import AcademyClassSettings from '@/app/models/AcademyClassSettings';
 
 // Cache for frequently accessed data
 let cache: { data: any; timestamp: number } | null = null;
@@ -136,6 +137,26 @@ export async function POST(request: NextRequest) {
       );
     }
     
+    // Set fees from the admin's saved settings so the browser can't change them
+    const settings = await AcademyClassSettings.findOne({}).lean() as any;
+    if (settings) {
+      if (body.classType === 'Braiding Class') {
+        body.totalFee = settings.braidingClass?.totalFee ?? body.totalFee;
+        body.depositAmount = settings.braidingClass?.depositAmount ?? body.depositAmount;
+        delete body.wigPackage;
+      } else {
+        const pkgKey = ['fullPackage', 'installationOnly', 'wigMakingOnly'].includes(body.wigPackage)
+          ? body.wigPackage
+          : 'fullPackage';
+        const pkg = settings.wigClass?.[pkgKey];
+        body.wigPackage = pkgKey;
+        if (pkg) {
+          body.totalFee = pkg.totalFee ?? body.totalFee;
+          body.depositAmount = pkg.depositAmount ?? body.depositAmount;
+        }
+      }
+    }
+
     // Create new registration
     const registration = new AcademyClassRegistration(body);
     await registration.save();

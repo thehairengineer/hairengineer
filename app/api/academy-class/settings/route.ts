@@ -59,29 +59,33 @@ export async function POST(request: NextRequest) {
       }
     }
     
-    // Validate available dates are in the future
-    const now = new Date();
+    if (body.wigClass?.wigMakingOnly) {
+      if (body.wigClass.wigMakingOnly.depositAmount > body.wigClass.wigMakingOnly.totalFee) {
+        return NextResponse.json(
+          { error: 'Wig making only deposit amount cannot exceed total fee' },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Drop class dates that have already passed instead of rejecting the whole save.
+    // Old dates left in the list used to block every price update.
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const keepUpcoming = (dates: unknown) =>
+      Array.isArray(dates) ? dates.filter((d) => new Date(d as string) >= startOfToday) : dates;
     if (body.braidingClass?.availableDates) {
-      for (const date of body.braidingClass.availableDates) {
-        if (new Date(date) <= now) {
-          return NextResponse.json(
-            { error: 'Braiding class available dates must be in the future' },
-            { status: 400 }
-          );
-        }
-      }
+      body.braidingClass.availableDates = keepUpcoming(body.braidingClass.availableDates);
     }
-    
     if (body.wigClass?.availableDates) {
-      for (const date of body.wigClass.availableDates) {
-        if (new Date(date) <= now) {
-          return NextResponse.json(
-            { error: 'Wig class available dates must be in the future' },
-            { status: 400 }
-          );
-        }
-      }
+      body.wigClass.availableDates = keepUpcoming(body.wigClass.availableDates);
     }
+
+    // Never let the client overwrite internal fields
+    delete body._id;
+    delete body.__v;
+    delete body.createdAt;
+    delete body.updatedAt;
     
     // Find existing settings or create new ones
     let settings = await AcademyClassSettings.findOne({});

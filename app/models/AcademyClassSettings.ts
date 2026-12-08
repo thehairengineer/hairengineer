@@ -32,6 +32,10 @@ const AcademyClassSettingsSchema = new mongoose.Schema({
     timeSlots: {
       type: String,
       default: "Both Morning and Afternoon"
+    },
+    includes: {
+      type: String,
+      default: "Practical braiding training and professional braiding techniques."
     }
   },
   
@@ -51,6 +55,10 @@ const AcademyClassSettingsSchema = new mongoose.Schema({
       duration: {
         type: String,
         default: "3 weeks"
+      },
+      includes: {
+        type: String,
+        default: "Wig construction, installation, styling and finishing techniques."
       }
     },
     installationOnly: {
@@ -67,6 +75,28 @@ const AcademyClassSettingsSchema = new mongoose.Schema({
       duration: {
         type: String,
         default: "2 weeks"
+      },
+      includes: {
+        type: String,
+        default: "Wig installation, styling and professional finishing techniques."
+      }
+    },
+    wigMakingOnly: {
+      totalFee: {
+        type: Number,
+        default: 2000
+      },
+      depositAmount: {
+        type: Number,
+        default: 400
+      },
+      duration: {
+        type: String,
+        default: "2 weeks"
+      },
+      includes: {
+        type: String,
+        default: "Wig construction and professional wig-making techniques."
       }
     },
     availableDates: [{
@@ -116,6 +146,9 @@ AcademyClassSettingsSchema.pre('save', function(next) {
   }
   if (this.wigClass?.installationOnly && this.wigClass.installationOnly.depositAmount > this.wigClass.installationOnly.totalFee) {
     return next(new Error('Wig class installation only deposit amount cannot exceed total fee'));
+  }
+  if (this.wigClass?.wigMakingOnly && (this.wigClass.wigMakingOnly.depositAmount ?? 0) > (this.wigClass.wigMakingOnly.totalFee ?? 0)) {
+    return next(new Error('Wig making only deposit amount cannot exceed total fee'));
   }
   next();
 });

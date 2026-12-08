@@ -1614,6 +1614,19 @@ export default function AdminPanel() {
                       />
                     </div>
                   </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">Includes</label>
+                    <input
+                      type="text"
+                      value={academySettings?.braidingClass?.includes || ''}
+                      onChange={(e) => setAcademySettings((prev: any) => ({
+                        ...prev,
+                        braidingClass: { ...prev.braidingClass, includes: e.target.value }
+                      }))}
+                      placeholder="e.g., Practical braiding training and professional braiding techniques."
+                      className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white placeholder-gray-400"
+                    />
+                  </div>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -1756,6 +1769,19 @@ export default function AdminPanel() {
                       />
                     </div>
                   </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">Full Package Includes</label>
+                    <input
+                      type="text"
+                      value={academySettings?.wigClass?.fullPackage?.includes || ''}
+                      onChange={(e) => setAcademySettings((prev: any) => ({
+                        ...prev,
+                        wigClass: { ...prev.wigClass, fullPackage: { ...prev.wigClass.fullPackage, includes: e.target.value } }
+                      }))}
+                      placeholder="e.g., Wig construction, installation, styling and finishing techniques."
+                      className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white placeholder-gray-400"
+                    />
+                  </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
@@ -1804,6 +1830,73 @@ export default function AdminPanel() {
                         className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white placeholder-gray-400"
                       />
                     </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">Installation & Styling Includes</label>
+                    <input
+                      type="text"
+                      value={academySettings?.wigClass?.installationOnly?.includes || ''}
+                      onChange={(e) => setAcademySettings((prev: any) => ({
+                        ...prev,
+                        wigClass: { ...prev.wigClass, installationOnly: { ...prev.wigClass.installationOnly, includes: e.target.value } }
+                      }))}
+                      placeholder="e.g., Wig installation, styling and professional finishing techniques."
+                      className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white placeholder-gray-400"
+                    />
+                  </div>
+
+                  {/* Wig Making Only package */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">Wig Making Only Fee (GHC)</label>
+                      <input
+                        type="number"
+                        value={academySettings?.wigClass?.wigMakingOnly?.totalFee || 0}
+                        onChange={(e) => setAcademySettings((prev: any) => ({
+                          ...prev,
+                          wigClass: { ...prev.wigClass, wigMakingOnly: { ...prev.wigClass?.wigMakingOnly, totalFee: Number(e.target.value) } }
+                        }))}
+                        className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">Wig Making Deposit (GHC)</label>
+                      <input
+                        type="number"
+                        value={academySettings?.wigClass?.wigMakingOnly?.depositAmount || 0}
+                        onChange={(e) => setAcademySettings((prev: any) => ({
+                          ...prev,
+                          wigClass: { ...prev.wigClass, wigMakingOnly: { ...prev.wigClass?.wigMakingOnly, depositAmount: Number(e.target.value) } }
+                        }))}
+                        className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">Wig Making Duration</label>
+                      <input
+                        type="text"
+                        value={academySettings?.wigClass?.wigMakingOnly?.duration || ''}
+                        onChange={(e) => setAcademySettings((prev: any) => ({
+                          ...prev,
+                          wigClass: { ...prev.wigClass, wigMakingOnly: { ...prev.wigClass?.wigMakingOnly, duration: e.target.value } }
+                        }))}
+                        placeholder="e.g., 2 weeks"
+                        className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white placeholder-gray-400"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">Wig Making Includes</label>
+                    <input
+                      type="text"
+                      value={academySettings?.wigClass?.wigMakingOnly?.includes || ''}
+                      onChange={(e) => setAcademySettings((prev: any) => ({
+                        ...prev,
+                        wigClass: { ...prev.wigClass, wigMakingOnly: { ...prev.wigClass?.wigMakingOnly, includes: e.target.value } }
+                      }))}
+                      placeholder="e.g., Wig construction and professional wig-making techniques."
+                      className="w-full px-3 py-2 bg-black/40 border border-gray-700 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-white placeholder-gray-400"
+                    />
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1954,7 +2047,12 @@ export default function AdminPanel() {
                         body: JSON.stringify(academySettings)
                       });
                       if (response.ok) {
+                        const saved = await response.json();
+                        setAcademySettings(saved);
                         toast.success('Settings saved successfully!');
+                      } else {
+                        const err = await response.json().catch(() => ({}));
+                        toast.error(err.error || 'Failed to save settings');
                       }
                     } catch (error) {
                       toast.error('Failed to save settings');

@@ -79,6 +79,12 @@ const AcademyClassRegistrationSchema = new mongoose.Schema({
     required: true,
     enum: ['Braiding Class', 'Wig Making & Installation Class']
   },
+  // Which wig package was chosen (only for the wig class)
+  wigPackage: {
+    type: String,
+    enum: ['fullPackage', 'installationOnly', 'wigMakingOnly'],
+    required: false
+  },
   
   // Emergency Contact
   emergencyContact: {

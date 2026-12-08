@@ -27,6 +27,7 @@ interface FormData {
   skillLevel: string;
   timeSlot: string;
   classType: string;
+  wigPackage: WigPackageKey;
   emergencyContact: {
     name: string;
     phoneNumber: string;
@@ -54,20 +55,28 @@ interface Settings {
     timeSlots: string;
   };
   wigClass: {
-    fullPackage: {
-      totalFee: number;
-      depositAmount: number;
-      duration: string;
-    };
-    installationOnly: {
-      totalFee: number;
-      depositAmount: number;
-      duration: string;
-    };
+    fullPackage: WigPackageSettings;
+    installationOnly: WigPackageSettings;
+    wigMakingOnly?: WigPackageSettings;
     availableDates: string[];
     timeSlots: string;
   };
 }
+
+interface WigPackageSettings {
+  totalFee: number;
+  depositAmount: number;
+  duration: string;
+  includes?: string;
+}
+
+type WigPackageKey = 'fullPackage' | 'installationOnly' | 'wigMakingOnly';
+
+const WIG_PACKAGES: { key: WigPackageKey; label: string }[] = [
+  { key: 'fullPackage', label: 'Full Package (Wig Making & Installation)' },
+  { key: 'installationOnly', label: 'Installation & Styling Only' },
+  { key: 'wigMakingOnly', label: 'Wig Making Only' },
+];
 
 export default function AcademyClassForm({ onSuccess }: AcademyClassFormProps) {
   const [formData, setFormData] = useState<FormData>({
@@ -87,6 +96,7 @@ export default function AcademyClassForm({ onSuccess }: AcademyClassFormProps) {
     skillLevel: '',
     timeSlot: '',
     classType: '',
+    wigPackage: 'fullPackage',
     emergencyContact: {
       name: '',
       phoneNumber: '',
@@ -187,11 +197,11 @@ export default function AcademyClassForm({ onSuccess }: AcademyClassFormProps) {
         duration: settings.braidingClass.duration
       };
     } else {
-      // Default to full package for wig class
+      const pkg = settings.wigClass[formData.wigPackage] ?? settings.wigClass.fullPackage;
       return {
-        totalFee: settings.wigClass.fullPackage.totalFee,
-        depositAmount: settings.wigClass.fullPackage.depositAmount,
-        duration: settings.wigClass.fullPackage.duration
+        totalFee: pkg.totalFee,
+        depositAmount: pkg.depositAmount,
+        duration: pkg.duration
       };
     }
   };
@@ -278,6 +288,7 @@ export default function AcademyClassForm({ onSuccess }: AcademyClassFormProps) {
       skillLevel: '',
       timeSlot: '',
       classType: '',
+      wigPackage: 'fullPackage',
       emergencyContact: {
         name: '',
         phoneNumber: '',
@@ -537,6 +548,27 @@ export default function AcademyClassForm({ onSuccess }: AcademyClassFormProps) {
                 <option value="Wig Making & Installation Class">Wig Making & Installation Class</option>
               </select>
             </div>
+
+            {formData.classType === 'Wig Making & Installation Class' && (
+              <div>
+                <label className={labelClasses}>
+                  Package <span className="text-red-400">*</span>
+                </label>
+                <select
+                  name="wigPackage"
+                  value={formData.wigPackage}
+                  onChange={handleInputChange}
+                  required
+                  className={formFieldClasses}
+                >
+                  {WIG_PACKAGES.filter(p => p.key === 'fullPackage' || settings?.wigClass?.[p.key]?.totalFee).map(p => (
+                    <option key={p.key} value={p.key}>
+                      {p.label}{settings?.wigClass?.[p.key]?.totalFee ? ` - GHC ${settings.wigClass[p.key]!.totalFee.toLocaleString()}` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <div>
               <label className={labelClasses}>
