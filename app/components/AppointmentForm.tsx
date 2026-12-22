@@ -476,11 +476,8 @@ export default function AppointmentForm() {
       return
     }
     
-    if (!paymentWindow) {
-      setError('Payment window could not be opened. Please ensure popups are allowed.')
-      return
-    }
-    
+    // paymentWindow is null when the browser blocked the popup (common on mobile Safari/Chrome
+    // and in-app browsers). In that case we redirect this tab to Paystack instead.
     setIsProcessingPayment(true)
     
     // Find the selected hair style to get details
@@ -539,10 +536,15 @@ export default function AppointmentForm() {
       // Store the reference for later
       setFormData(prev => ({...prev, paystackReference: data.data.reference}));
       
-      // Redirect the already opened window to Paystack URL
-      if (paymentWindow) {
-        paymentWindow.location.href = data.data.authorization_url;
+      // No popup: go to Paystack in this tab. Paystack returns to /payment-success,
+      // which verifies the payment itself, so no polling is needed here.
+      if (!paymentWindow) {
+        window.location.href = data.data.authorization_url;
+        return;
       }
+
+      // Redirect the already opened window to Paystack URL
+      paymentWindow.location.href = data.data.authorization_url;
       
       // Calculate timeout based on system settings
       const timeoutMs = systemSettings.paymentTimeoutMinutes * 60 * 1000;
@@ -745,13 +747,12 @@ export default function AppointmentForm() {
       // Open a blank popup window immediately from the user click event
       // This must be done synchronously before any async code
       const paymentWindow = window.open('', '_blank')
-      if (!paymentWindow) {
-        setError('Popup blocked! Please allow popups for this website and try again.')
-        return
+
+      // If the popup was blocked, initializePayment redirects this tab instead
+      if (paymentWindow) {
+        // Set loading indicator in the popup
+        paymentWindow.document.write('<html><head><title>Processing Payment...</title></head><body style="background-color: #000; color: #fff; font-family: sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh;"><div style="text-align: center;"><h3>Processing your payment...</h3><p>Please wait while we redirect you to the payment page.</p></div></body></html>')
       }
-      
-      // Set loading indicator in the popup
-      paymentWindow.document.write('<html><head><title>Processing Payment...</title></head><body style="background-color: #000; color: #fff; font-family: sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh;"><div style="text-align: center;"><h3>Processing your payment...</h3><p>Please wait while we redirect you to the payment page.</p></div></body></html>')
       
       // Start the payment process, passing the already opened window
       initializePayment(paymentWindow)

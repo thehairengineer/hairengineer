@@ -29,6 +29,9 @@ function PaymentSuccessContent() {
   const [error, setError] = useState('')
   const [retryCount, setRetryCount] = useState(0)
   const [paymentDetails, setPaymentDetails] = useState<PaymentDetails>({})
+  // True only when this page was opened as a popup from the booking form
+  const [isPopup, setIsPopup] = useState(false)
+  useEffect(() => { setIsPopup(!!window.opener) }, [])
   
   // Create refs to track verification status and prevent duplicate API calls
   const verificationAttemptedRef = useRef(false)
@@ -200,7 +203,9 @@ function PaymentSuccessContent() {
             {paymentDetails && paymentDetails.amount && (
               <p>Amount: ${paymentDetails.amount}</p>
             )}
-            <p className="mt-2 text-xs italic text-pink-300/70">This window will close automatically in a few seconds.</p>
+            {isPopup && (
+              <p className="mt-2 text-xs italic text-pink-300/70">This window will close automatically in a few seconds.</p>
+            )}
           </div>
         </div>
         
